@@ -16,12 +16,14 @@ class FiltroBusqueda {
   final Set<TipoBusqueda> filtrosActivos;
   final DateTime? fechaInicial;
   final DateTime? fechaFinal;
+  final bool? pagado; // null = todos, true = pagados, false = no pagados
 
   const FiltroBusqueda({
     this.query = '',
     this.filtrosActivos = const {TipoBusqueda.nombre},
     this.fechaInicial,
     this.fechaFinal,
+    this.pagado,
   });
 
   FiltroBusqueda agregarFiltro(TipoBusqueda filtro) {
@@ -61,16 +63,19 @@ class FiltroBusqueda {
     Set<TipoBusqueda>? filtrosActivos,
     DateTime? fechaInicial,
     DateTime? fechaFinal,
+    bool? pagado,
+    bool clearPagado = false,
   }) {
     return FiltroBusqueda(
       query: query ?? this.query,
       filtrosActivos: filtrosActivos ?? this.filtrosActivos,
       fechaInicial: fechaInicial ?? this.fechaInicial,
       fechaFinal: fechaFinal ?? this.fechaFinal,
+      pagado: clearPagado ? null : (pagado ?? this.pagado),
     );
   }
 
   @override
   String toString() =>
-      'FiltrosBusqueda(query: $query, filtros: $filtrosActivos, fechaInicial: $fechaInicial, fechaFinal: $fechaFinal)';
+      'FiltroBusqueda(query: $query, filtros: $filtrosActivos, fechaInicial: $fechaInicial, fechaFinal: $fechaFinal, pagado: $pagado)';
 }

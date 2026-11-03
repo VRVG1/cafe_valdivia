@@ -130,47 +130,53 @@ class VentaRepository extends BaseRepository<Venta> {
     String? start,
     String? end,
     String? pattern,
+    bool? pagado,
     String? orderBy,
     String? where,
     List<dynamic>? whereArgs,
   }) async {
-    // start ??= DateTime.now().toString();
-    // end ??= DateTime.now().toString();
     final db = await dbHelper.database;
-    List<Map<String, dynamic>> result;
     final String defaultOrderBy = 'fecha DESC, id_venta DESC';
 
-    if (start == null && end == null && pattern == null) {
-      result = await db.query(
-        'V_Venta_Detallada',
-        orderBy: orderBy ?? defaultOrderBy,
-      );
-    } else if (start != null && end != null && pattern == null) {
-      result = await db.query(
-        'V_Venta_Detallada',
-        where: where ?? '(fecha >= ? AND fecha <= ?)',
-        whereArgs: whereArgs ?? [start, end],
-        orderBy: orderBy ?? defaultOrderBy,
-      );
-    } else if (pattern != null && start == null && end == null) {
-      result = await db.query(
-        'V_Venta_Detallada',
-        where:
-            where ??
-            '(nombre_cliente LIKE ? OR apellido_cliente LIKE ? OR subtotal LIKE ?)',
-        whereArgs: whereArgs ?? [pattern, pattern, pattern],
-        orderBy: orderBy ?? defaultOrderBy,
-      );
-    } else {
-      result = await db.query(
-        'V_Venta_Detallada',
-        where:
-            where ??
-            '(fecha >= ? AND fecha <= ?) AND (nombre_cliente LIKE ? OR apellido_cliente LIKE ? OR subtotal LIKE ?)',
-        whereArgs: whereArgs ?? [start, end, pattern, pattern, pattern],
-        orderBy: orderBy ?? defaultOrderBy,
-      );
+    List<String> conditions = [];
+    List<dynamic> args = [];
+
+    // Si vienen where/whereArgs externos, respétalos como base (compatibilidad)
+    if (where != null && where.isNotEmpty) {
+      conditions.add('($where)');
+      if (whereArgs != null && whereArgs.isNotEmpty) {
+        args.addAll(whereArgs);
+      }
     }
+
+    // Filtro por rango de fechas
+    if (start != null && end != null) {
+      conditions.add('(fecha >= ? AND fecha <= ?)');
+      args.addAll([start, end]);
+    }
+
+    // Filtro por texto (cliente o subtotal)
+    if (pattern != null && pattern.isNotEmpty) {
+      conditions.add(
+        '(nombre_cliente LIKE ? OR apellido_cliente LIKE ? OR CAST(subtotal AS TEXT) LIKE ?)',
+      );
+      args.addAll([pattern, pattern, pattern]);
+    }
+
+    // Filtro por estado de pago
+    if (pagado != null) {
+      conditions.add('pagado = ?');
+      args.add(pagado ? 1 : 0);
+    }
+
+    String? finalWhere = conditions.isEmpty ? null : conditions.join(' AND ');
+
+    final List<Map<String, dynamic>> result = await db.query(
+      'V_Venta_Detallada',
+      where: finalWhere,
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: orderBy ?? defaultOrderBy,
+    );
 
     if (result.isEmpty) {
       throw RegistroNoEncontradoException("No se encuentran registros");

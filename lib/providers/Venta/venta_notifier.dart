@@ -85,21 +85,30 @@ Future<List<Map<String, dynamic>>> ventasfiltrados(Ref ref) async {
   final filtro = ref.watch(filtroBusquedaProvider);
   final String query = filtro.getQuery();
   final bool tieneFecha = filtro.tieneFiltro(TipoBusqueda.fecha);
-  final bool tienePagado = filtro.tieneFiltro(TipoBusqueda.pagado);
+  final bool tienePagado =
+      filtro.tieneFiltro(TipoBusqueda.pagado) || filtro.pagado != null;
   final bool tieneQuery = query.trim().isNotEmpty;
   final String? pattern = tieneQuery ? "%$query%" : null;
 
-  if (!tieneQuery && !tieneFecha) {
-    return repo.getAllFullVentas();
-  }
   String? start;
   String? end;
   if (tieneFecha) {
     start = filtro.fechaInicialIso;
     end = filtro.fechaFinalIso;
   }
+
+  // Si no hay ningún filtro, devolvemos todo
+  if (!tieneQuery && !tieneFecha && !tienePagado) {
+    return repo.getAllFullVentas();
+  }
+
   final result = repo
-      .getFilteredFullVentas(start: start, end: end, pattern: pattern)
+      .getFilteredFullVentas(
+        start: start,
+        end: end,
+        pattern: pattern,
+        pagado: filtro.pagado,
+      )
       .catchError((error) {
         appLogger.e(error);
         return <Map<String, dynamic>>[];

@@ -86,6 +86,51 @@ class _AppbarChipsState extends ConsumerState<AppbarChips> {
     ColorScheme colorScheme,
   ) {
     final filtro = ref.watch(filtroBusquedaProvider);
+
+    // UX especial para pagado
+    if (tipo == TipoBusqueda.pagado) {
+      final pagado = filtro.pagado;
+      String label = "Pagado";
+      if (pagado == true) {
+        label = "Pagados";
+      } else if (pagado == false) {
+        label = "No pagados";
+      } else {
+        label = "Pagado";
+      }
+      final isActive = pagado != null || filtro.tieneFiltro(tipo);
+
+      return Padding(
+        padding: const EdgeInsets.only(right: 8.0),
+        child: FilterChip(
+          label: Text(label),
+          selected: isActive,
+          onSelected: (_) {
+            ref.read(filtroBusquedaProvider.notifier).togglePagado();
+            final notifier = ref.read(filtroBusquedaProvider.notifier);
+            final updated = ref.read(filtroBusquedaProvider);
+            if (updated.pagado == null) {
+              if (updated.tieneFiltro(TipoBusqueda.pagado)) {
+                notifier.removerFiltro(TipoBusqueda.pagado);
+              }
+            } else {
+              if (!updated.tieneFiltro(TipoBusqueda.pagado)) {
+                notifier.agregarFiltro(TipoBusqueda.pagado);
+              }
+            }
+          },
+          selectedColor: colorScheme.primaryContainer,
+          showCheckmark: false,
+          labelStyle: TextStyle(
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+            color: isActive
+                ? colorScheme.onSurfaceVariant
+                : colorScheme.onPrimaryContainer,
+          ),
+        ),
+      );
+    }
+
     final isSelected = filtro.tieneFiltro(tipo);
     String label = "${tipo.name[0].toUpperCase()}${tipo.name.substring(1)}";
 

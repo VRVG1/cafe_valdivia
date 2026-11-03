@@ -42,6 +42,25 @@ class FiltroBusquedaNotifier extends _$FiltroBusquedaNotifier {
     state = state.removerFiltro(filtro);
   }
 
+  /// Cicla el filtro de pagado: null -> true (pagados) -> false (no pagados) -> null
+  void togglePagado() {
+    if (state.pagado == null) {
+      state = state.copyWith(pagado: true); // solo pagados
+    } else if (state.pagado == true) {
+      state = state.copyWith(pagado: false); // solo no pagados
+    } else {
+      state = state.copyWith(clearPagado: true); // todos
+    }
+  }
+
+  void setPagado(bool? value) {
+    if (value == null) {
+      state = state.copyWith(clearPagado: true);
+    } else {
+      state = state.copyWith(pagado: value);
+    }
+  }
+
   void limpiar() {
     state = const FiltroBusqueda();
   }
