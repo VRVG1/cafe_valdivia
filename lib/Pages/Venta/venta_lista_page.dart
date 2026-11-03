@@ -7,6 +7,7 @@ import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/Pages/Venta/agregar_venta_page.dart';
 import 'package:cafe_valdivia/Pages/Venta/detalle_venta_page.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +29,7 @@ class VentaListaPage extends ConsumerWidget {
       appBar: AppbarChips(
         titulo: "Ventas",
         labelText: "Buscar Venta...",
-        extraFilters: [TipoBusqueda.fecha],
+        extraFilters: [TipoBusqueda.fecha, TipoBusqueda.pagado],
         backOption: false,
         // Hamburguesa que abre el drawer lateral compartido.
         showDrawer: true,
@@ -87,7 +88,7 @@ class VentaListaPage extends ConsumerWidget {
             },
             trailingBuilder: (Map<String, dynamic> venta) {
               return Text(
-                '\$${venta['total']?.toString() ?? '0.00'}',
+                monedaDesde(venta['total']),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: cs.primary,

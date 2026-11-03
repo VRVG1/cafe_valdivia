@@ -3,6 +3,7 @@ import 'package:cafe_valdivia/Pages/Compras/agregar_compra_seleccion_page.dart';
 import 'package:cafe_valdivia/Pages/Articulos/agregar_articulo_page.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,5 +34,5 @@ class AgregarCompraSeleccionArticuloPage
 
   @override
   Widget Function(Articulo element)? get subtitleBuilder =>
-      (Articulo i) => Text(i.costoUnitario.toString());
+      (Articulo i) => Text(moneda(i.costoUnitario));
 }

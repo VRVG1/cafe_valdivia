@@ -70,9 +70,9 @@ Future<List<Map<String, dynamic>>> ventasPorDia(
 ) async {
   ref.watch(ventaProvider);
   final repo = ref.watch(ventaRepositoryProvider);
-  return repo
-      .ventasPorDia(rango.fechaInicio, rango.fechaFin)
-      .catchError((error) {
+  return repo.ventasPorDia(rango.fechaInicio, rango.fechaFin).catchError((
+    error,
+  ) {
     appLogger.e(error);
     return <Map<String, dynamic>>[];
   });
@@ -85,6 +85,7 @@ Future<List<Map<String, dynamic>>> ventasfiltrados(Ref ref) async {
   final filtro = ref.watch(filtroBusquedaProvider);
   final String query = filtro.getQuery();
   final bool tieneFecha = filtro.tieneFiltro(TipoBusqueda.fecha);
+  final bool tienePagado = filtro.tieneFiltro(TipoBusqueda.pagado);
   final bool tieneQuery = query.trim().isNotEmpty;
   final String? pattern = tieneQuery ? "%$query%" : null;
 

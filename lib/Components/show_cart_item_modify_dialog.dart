@@ -1,3 +1,4 @@
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:flutter/material.dart';
 
 /// Muestra un diálogo [AlertDialog] para modificar la cantidad y el precio de un
@@ -83,7 +84,7 @@ Future<void> showCartItemModifyDialog({
           ValueListenableBuilder<double>(
             valueListenable: subtotalPreview,
             builder: (context, subtotal, _) => Text(
-              "Subtotal: \$${subtotal.toStringAsFixed(2)}",
+              "Subtotal: ${moneda(subtotal)}",
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),

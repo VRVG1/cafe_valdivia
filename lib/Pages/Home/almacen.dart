@@ -5,6 +5,7 @@ import 'package:cafe_valdivia/Components/table_resume.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/theme/stock_nivel.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,8 +127,8 @@ class Almacen extends ConsumerWidget {
         'nota': '${porcentaje.round()}% · ${nivel.etiqueta}',
         'nivel': nivel,
         'cantidad': _numero(a.stock),
-        'precio': a.costoUnitario.toStringAsFixed(2),
-        'total': (a.stock * a.costoUnitario).toStringAsFixed(2),
+        'precio': moneda(a.costoUnitario),
+        'total': moneda(a.stock * a.costoUnitario),
       };
     }).toList();
 

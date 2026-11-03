@@ -2,12 +2,12 @@ import 'package:cafe_valdivia/Components/carta_resume.dart';
 import 'package:cafe_valdivia/Components/loading_view.dart';
 import 'package:cafe_valdivia/Pages/Home/grafica_mensual.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/semana_actual.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Lista de cartas de resumen que se muestran en el Home.
@@ -40,7 +40,7 @@ class Listhome extends ConsumerWidget {
           return _CartaResumen(
             icono: Icons.point_of_sale_rounded,
             titulo: "Ventas de la semana",
-            valor: _moneda(total),
+            valor: moneda(total),
             detalle: "$ventas ventas registradas",
           );
         },
@@ -69,7 +69,7 @@ class Listhome extends ConsumerWidget {
           return _CartaResumen(
             icono: Icons.add_shopping_cart_rounded,
             titulo: "Compras",
-            valor: _moneda(total),
+            valor: moneda(total),
             detalle: "$compras compras registradas",
           );
         },
@@ -209,6 +209,3 @@ int _aInt(dynamic valor) {
   if (valor is num) return valor.toInt();
   return int.tryParse(valor.toString()) ?? 0;
 }
-
-String _moneda(double valor) =>
-    NumberFormat.currency(locale: 'en_MX', symbol: '\$').format(valor);

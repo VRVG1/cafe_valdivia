@@ -1,3 +1,5 @@
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
+
 List<Map<String, dynamic>> reagruparDetalles(
   List<dynamic> detalles, {
   required String precioKey,
@@ -6,8 +8,8 @@ List<Map<String, dynamic>> reagruparDetalles(
     return {
       "producto": element['nombre_articulo']?.toString() ?? 'Sin nombre',
       "cantidad": element['cantidad']?.toStringAsFixed(1) ?? '0',
-      "precio": element[precioKey]?.toStringAsFixed(2) ?? '0.00',
-      "total": element['subtotal']?.toStringAsFixed(2) ?? '0.00',
+      "precio": monedaDesde(element[precioKey]),
+      "total": monedaDesde(element['subtotal']),
     };
   }).toList();
 }
@@ -22,5 +24,5 @@ int numeroDeArticulos(List<Map<String, dynamic>> lista) {
 
 String calcularTotal(List<double> cantidades) {
   double total = cantidades.fold(0.0, (t, e) => t + e);
-  return "\$${total.toStringAsFixed(2)}";
+  return moneda(total);
 }

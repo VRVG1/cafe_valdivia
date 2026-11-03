@@ -7,6 +7,7 @@ import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/Pages/Compras/agregar_compra_page.dart';
 import 'package:cafe_valdivia/Pages/Compras/detalle_compra_page.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
 import 'package:flutter/material.dart';
@@ -77,7 +78,7 @@ class CompraListPage extends ConsumerWidget {
             subtitleBuilder: (Map<String, dynamic> compra) =>
                 Text(fecha(compra['fecha'])),
             trailingBuilder: (Map<String, dynamic> compra) =>
-                Text("\$${compra['total_compra'].toStringAsFixed(2)}"),
+                Text(monedaDesde(compra['total_compra'])),
             onTapCallback: (Map<String, dynamic> compra) {
               if (compra['id_compra'] != null) {
                 Navigator.push(

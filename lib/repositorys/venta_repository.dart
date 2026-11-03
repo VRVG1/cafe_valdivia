@@ -1,11 +1,12 @@
-import 'package:cafe_valdivia/core/utils/exceptions.dart';
-import 'package:cafe_valdivia/core/utils/logger.dart';
+import 'dart:collection';
+
 import 'package:cafe_valdivia/core/models/converters.dart';
-import 'package:cafe_valdivia/repositorys/base_repository.dart';
-import 'package:cafe_valdivia/services/db_helper.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/models/venta.dart';
+import 'package:cafe_valdivia/core/utils/exceptions.dart';
+import 'package:cafe_valdivia/repositorys/base_repository.dart';
 import 'package:cafe_valdivia/repositorys/cliente_repository.dart';
+import 'package:cafe_valdivia/services/db_helper.dart';
 import 'package:sqflite/sqflite.dart';
 
 class VentaRepository extends BaseRepository<Venta> {
@@ -137,17 +138,19 @@ class VentaRepository extends BaseRepository<Venta> {
     // end ??= DateTime.now().toString();
     final db = await dbHelper.database;
     List<Map<String, dynamic>> result;
+    final String defaultOrderBy = 'fecha DESC, id_venta DESC';
+
     if (start == null && end == null && pattern == null) {
       result = await db.query(
         'V_Venta_Detallada',
-        orderBy: orderBy ?? 'fecha DESC',
+        orderBy: orderBy ?? defaultOrderBy,
       );
     } else if (start != null && end != null && pattern == null) {
       result = await db.query(
         'V_Venta_Detallada',
         where: where ?? '(fecha >= ? AND fecha <= ?)',
         whereArgs: whereArgs ?? [start, end],
-        orderBy: orderBy ?? 'fecha DESC',
+        orderBy: orderBy ?? defaultOrderBy,
       );
     } else if (pattern != null && start == null && end == null) {
       result = await db.query(
@@ -156,7 +159,7 @@ class VentaRepository extends BaseRepository<Venta> {
             where ??
             '(nombre_cliente LIKE ? OR apellido_cliente LIKE ? OR subtotal LIKE ?)',
         whereArgs: whereArgs ?? [pattern, pattern, pattern],
-        orderBy: orderBy ?? 'fecha DESC',
+        orderBy: orderBy ?? defaultOrderBy,
       );
     } else {
       result = await db.query(
@@ -165,24 +168,34 @@ class VentaRepository extends BaseRepository<Venta> {
             where ??
             '(fecha >= ? AND fecha <= ?) AND (nombre_cliente LIKE ? OR apellido_cliente LIKE ? OR subtotal LIKE ?)',
         whereArgs: whereArgs ?? [start, end, pattern, pattern, pattern],
-        orderBy: orderBy ?? 'fecha DESC',
+        orderBy: orderBy ?? defaultOrderBy,
       );
     }
-
 
     if (result.isEmpty) {
       throw RegistroNoEncontradoException("No se encuentran registros");
     }
 
-    final Map<int, List<Map<String, dynamic>>> agrupadas = {};
+    final LinkedHashMap<int, List<Map<String, dynamic>>> agrupadas =
+        LinkedHashMap();
+    final List<int> ordenIds = [];
+
     for (final row in result) {
       final idVenta = row['id_venta'] as int;
-      agrupadas.putIfAbsent(idVenta, () => []).add(row);
+      if (!agrupadas.containsKey(idVenta)) {
+        ordenIds.add(idVenta);
+        agrupadas[idVenta] = <Map<String, dynamic>>[];
+      }
+      agrupadas[idVenta]!.add(row);
     }
 
     final List<Map<String, dynamic>> ventas = [];
-    for (final entry in agrupadas.entries) {
-      final rows = entry.value;
+    for (final idVenta in ordenIds) {
+      final rows = agrupadas[idVenta];
+      if (rows == null || rows.isEmpty) {
+        continue;
+      }
+
       double total = rows.fold(
         0.0,
         (sum, subtotal) => sum + (subtotal['subtotal'] as num),
@@ -221,13 +234,15 @@ class VentaRepository extends BaseRepository<Venta> {
     String fechaFin,
   ) async {
     final db = await dbHelper.database;
-    return await db.rawQuery('''
+    return await db.rawQuery(
+      '''
     SELECT dia, orden, num_ventas, total_cantidad, total_venta
     FROM V_Ventas_Por_Dia
     WHERE fecha BETWEEN ? AND ?
     ORDER BY orden
   ''',
-        [fechaInicio, fechaFin]);
+      [fechaInicio, fechaFin],
+    );
   }
 
   Future<int> markAsPaid(int ventaId) async {

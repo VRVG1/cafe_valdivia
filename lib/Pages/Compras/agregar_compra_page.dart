@@ -12,6 +12,7 @@ import 'package:cafe_valdivia/Pages/Compras/agregar_compra_seleccion_articulo_pa
 import 'package:cafe_valdivia/core/models/compra.dart';
 import 'package:cafe_valdivia/core/models/detalle_compra.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:flutter/material.dart';
@@ -499,7 +500,7 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
             ),
             subtitleBuilder: (item) => Text("Cant: ${item['cantidad']}"),
             trailingBuilder: (item) => Text(
-              "\$ ${item['precio'].toString()}",
+              monedaDesde(item['precio']),
               style: tt.labelLarge?.copyWith(color: cs.primary),
             ),
             onLongPressCallback: (item) => showCartOptionsSheet(
@@ -529,7 +530,7 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
                       if (await showConfirmPayModal(
                         context: context,
                         titulo: "Realizar Compra",
-                        cuerpo: "¿Confirmar compra por \$$totalDinero?",
+                        cuerpo: "¿Confirmar compra por ${moneda(totalDinero)}?",
                         esPagado: _esPagado,
                         onPagadoChanged: (v) => setState(() => _esPagado = v),
                         descripcionController: _descripcionController,

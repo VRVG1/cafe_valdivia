@@ -1,9 +1,9 @@
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Movimiento/movimiento_notifier.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 /// Gráfica de barras agrupadas con las ventas y compras de cada mes del año.
 ///
@@ -139,7 +139,7 @@ class _GraficaBarras extends StatelessWidget {
                 children: [
                   TextSpan(
                     text:
-                        '${esVentas ? "Ventas" : "Compras"}: ${_moneda(rod.toY)}',
+                        '${esVentas ? "Ventas" : "Compras"}: ${moneda(rod.toY)}',
                     style: TextStyle(
                       color: cs.onInverseSurface,
                       fontWeight: FontWeight.w400,
@@ -228,9 +228,6 @@ double _aDouble(dynamic valor) {
   if (valor is num) return valor.toDouble();
   return double.tryParse(valor.toString()) ?? 0;
 }
-
-String _moneda(double valor) =>
-    NumberFormat.currency(locale: 'en_MX', symbol: '\$').format(valor);
 
 /// Formato corto para los ejes: 12.3K, 1.2M.
 String _compacto(double valor) {

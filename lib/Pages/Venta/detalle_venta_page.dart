@@ -8,6 +8,7 @@ import 'package:cafe_valdivia/Components/transaction_header_card.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/utils/detalle_utils.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:flutter/material.dart';
@@ -133,8 +134,7 @@ class DetalleVentaPage extends ConsumerWidget {
                     children: [
                       resumenFila(
                         label: "Subtotal ($numArticulos artículos)",
-                        value:
-                            '\$${double.tryParse(venta['total']?.toString() ?? '0')?.toStringAsFixed(2) ?? '0.00'}',
+                        value: monedaDesde(venta['total']),
                         cs: cs,
                       ),
                       resumenFila(label: "Descuento", value: "0", cs: cs),

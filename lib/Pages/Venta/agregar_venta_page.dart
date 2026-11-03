@@ -12,6 +12,7 @@ import 'package:cafe_valdivia/Pages/Venta/venta_seleccion_producto_page.dart';
 import 'package:cafe_valdivia/core/models/venta.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:flutter/material.dart';
@@ -432,7 +433,7 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
             ),
             subtitleBuilder: (item) => Text("Cant: ${item['cantidad']}"),
             trailingBuilder: (item) => Text(
-              "\$ ${item['precio'].toString()}",
+              monedaDesde(item['precio']),
               style: tt.labelLarge?.copyWith(color: cs.primary),
             ),
             onLongPressCallback: (item) => showCartOptionsSheet(
@@ -462,7 +463,7 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
                       if (await showConfirmPayModal(
                         context: context,
                         titulo: "Realizar Venta",
-                        cuerpo: "¿Confirmar venta por \$$totalDinero?",
+                        cuerpo: "¿Confirmar venta por ${moneda(totalDinero)}?",
                         esPagado: _esPagado,
                         onPagadoChanged: (v) => setState(() => _esPagado = v),
                         descripcionController: _descripcionController,

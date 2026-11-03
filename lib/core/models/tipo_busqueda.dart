@@ -8,6 +8,7 @@ enum TipoBusqueda {
   unidadMedida,
   venta,
   fecha,
+  pagado,
 }
 
 class FiltroBusqueda {

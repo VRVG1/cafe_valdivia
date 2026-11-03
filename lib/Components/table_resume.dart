@@ -10,6 +10,9 @@ import 'package:cafe_valdivia/core/theme/stock_nivel.dart';
 /// - `nota`: texto secundario bajo el nombre del producto.
 /// - `nivel`: [NivelStock] para pintar el badge, el icono de alerta y el tinte
 ///   de la fila. Si no se envia, la fila se muestra con el color alterno.
+///
+/// Las columnas `precio` y `total` deben recibir el texto ya formateado, por
+/// ejemplo con `moneda()` de `core/utils/format_currency.dart`.
 Widget tableResume(
   ColorScheme cs,
   TextTheme tt,
@@ -142,7 +145,7 @@ Widget tableResume(
                   vertical: 10,
                 ),
                 child: Text(
-                  "\$${item['precio']}", //TODO: Esto tiene que cambiar
+                  item['precio'].toString(),
                   style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                   textAlign: TextAlign.right,
                 ),
@@ -153,7 +156,7 @@ Widget tableResume(
                   vertical: 10,
                 ),
                 child: Text(
-                  "\$${item['total']}", //TODO: Esto tiene que cambiar
+                  item['total'].toString(),
                   style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                   textAlign: TextAlign.right,
                 ),

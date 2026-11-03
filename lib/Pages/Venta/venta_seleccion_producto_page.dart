@@ -3,6 +3,7 @@ import 'package:cafe_valdivia/Pages/Venta/venta_seleccion_page.dart';
 import 'package:cafe_valdivia/Pages/Producto/producto_agregar_page.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,5 +37,5 @@ class VentaSeleccionProductoPage extends VentaSeleccionPage<Articulo> {
 
   @override
   Widget Function(Articulo element)? get subtitleBuilder =>
-      (Articulo i) => Text('\$${i.precioVenta.toStringAsFixed(2)}');
+      (Articulo i) => Text(moneda(i.precioVenta));
 }

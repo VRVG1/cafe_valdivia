@@ -1,3 +1,4 @@
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:flutter/material.dart';
 
 /// Widget que muestra el resumen financiero del carrito en una fila
@@ -51,7 +52,7 @@ class CartModalResume extends StatelessWidget {
             ],
           ),
           Text(
-            "\$${totalDinero.toStringAsFixed(2)}",
+            moneda(totalDinero),
             style: tt.headlineMedium?.copyWith(
               color: cs.primary,
               fontWeight: FontWeight.bold,
