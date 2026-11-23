@@ -1,11 +1,19 @@
 import 'package:intl/intl.dart';
 
+/// Configuración monetaria única para toda la aplicación.
+class AppMoneda {
+  const AppMoneda._();
+
+  static const String locale = 'en_MX';
+  static const String simbolo = r'$';
+}
+
 /// Formato monetario único para toda la aplicación.
 ///
 /// Ejemplo: `moneda(1234.5)` devuelve `$1,234.50`.
 final NumberFormat _formatoMoneda = NumberFormat.currency(
-  locale: 'en_MX',
-  symbol: '\$',
+  locale: AppMoneda.locale,
+  symbol: AppMoneda.simbolo,
 );
 
 /// Formatea un valor numérico como moneda.

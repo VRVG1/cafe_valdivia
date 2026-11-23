@@ -22,7 +22,7 @@ void main() {
 
       database = await openDatabase(
         path,
-        version: 12,
+        version: 13,
         onCreate: (db, version) async {
           await DatabaseHelper().testOnCreate(db, version);
         },

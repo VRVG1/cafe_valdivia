@@ -27,7 +27,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 12,
+      version: 13,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -35,7 +35,7 @@ class DatabaseHelper {
   }
 
   // Metodos para facilitar las pruebas
-  Future<void> testOnCreate(Database db, [int version = 12]) =>
+  Future<void> testOnCreate(Database db, [int version = 13]) =>
       _onCreate(db, version);
 
   Future<void> testOnConfigure(Database db) => _onConfigure(db);
@@ -105,6 +105,11 @@ class DatabaseHelper {
     }
 
     if (oldversion < 12) {
+      await _recreateViews(db);
+    }
+
+    // La etiqueta del mes ahora se genera en Dart (core/utils/meses.dart).
+    if (oldversion < 13) {
       await _recreateViews(db);
     }
   }
@@ -434,11 +439,6 @@ SELECT
   p.periodo,
   CAST(substr(p.periodo, 1, 4) AS INTEGER) AS anio,
   CAST(substr(p.periodo, 6, 2) AS INTEGER) AS mes,
-  CASE CAST(substr(p.periodo, 6, 2) AS INTEGER)
-    WHEN 1 THEN 'Ene' WHEN 2 THEN 'Feb' WHEN 3 THEN 'Mar' WHEN 4 THEN 'Abr'
-    WHEN 5 THEN 'May' WHEN 6 THEN 'Jun' WHEN 7 THEN 'Jul' WHEN 8 THEN 'Ago'
-    WHEN 9 THEN 'Sep' WHEN 10 THEN 'Oct' WHEN 11 THEN 'Nov' WHEN 12 THEN 'Dic'
-  END AS nombre_mes,
   IFNULL(v.num_ventas, 0) AS num_ventas,
   IFNULL(v.total_ventas, 0) AS total_ventas,
   IFNULL(c.num_compras, 0) AS num_compras,

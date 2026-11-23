@@ -1,9 +1,26 @@
+import 'package:cafe_valdivia/core/models/tipo_movimiento.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Movimiento/movimiento_notifier.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Constantes visuales propias de esta gráfica.
+class _EstiloGrafica {
+  const _EstiloGrafica._();
+
+  static const double altura = 260;
+  static const double margenSuperior = 1.2;
+  static const double topeSinDatos = 100;
+  static const int divisiones = 4;
+  static const double anchoBarra = 10;
+  static const double espacioBarras = 4;
+  static const double radioBarra = 3;
+  static const double tamanoTexto = 12;
+  static const double reservedSizeEjeY = 56;
+  static const double reservedSizeEjeX = 28;
+}
 
 /// Gráfica de barras agrupadas con las ventas y compras de cada mes del año.
 ///
@@ -38,7 +55,7 @@ class GraficaMensual extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  "Ventas y compras por mes · $anioTarget",
+                  '$tituloGraficaMensual · $anioTarget',
                   style: tt.labelLarge?.copyWith(
                     color: cs.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
@@ -46,14 +63,20 @@ class GraficaMensual extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              _Leyenda(color: cs.primary, texto: "Ventas"),
+              _Leyenda(
+                color: _colorTipo(TipoMovimiento.ventas, cs),
+                texto: TipoMovimiento.ventas.etiqueta,
+              ),
               const SizedBox(width: 12),
-              _Leyenda(color: cs.tertiary, texto: "Compras"),
+              _Leyenda(
+                color: _colorTipo(TipoMovimiento.compras, cs),
+                texto: TipoMovimiento.compras.etiqueta,
+              ),
             ],
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 260,
+            height: _EstiloGrafica.altura,
             child: movimiento.when(
               data: (data) => _GraficaBarras(datos: data),
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -100,50 +123,92 @@ class _Leyenda extends StatelessWidget {
   }
 }
 
-class _GraficaBarras extends StatelessWidget {
+class _GraficaBarras extends StatefulWidget {
   const _GraficaBarras({required this.datos});
 
   final List<Map<String, dynamic>> datos;
 
   @override
+  State<_GraficaBarras> createState() => _GraficaBarrasState();
+}
+
+class _GraficaBarrasState extends State<_GraficaBarras> {
+  /// Barra bajo el puntero y barra fijada con un click, respectivamente.
+  ({int grupo, int barra})? _hover;
+  ({int grupo, int barra})? _fijado;
+
+  @override
   Widget build(BuildContext context) {
+    final datos = widget.datos;
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     final maxValor = datos.fold<double>(0, (max, fila) {
-      final ventas = _aDouble(fila['total_ventas']);
-      final compras = _aDouble(fila['total_compras']);
-      return [max, ventas, compras].reduce((a, b) => a > b ? a : b);
+      final totales = [
+        for (final tipo in TipoMovimiento.values) _aDouble(fila[tipo.campoTotal]),
+      ];
+      return [max, ...totales].reduce((a, b) => a > b ? a : b);
     });
 
     // Un poco de aire arriba para que la barra más alta no toque el borde.
-    final maxY = maxValor <= 0 ? 100.0 : maxValor * 1.2;
+    final maxY = maxValor <= 0
+        ? _EstiloGrafica.topeSinDatos
+        : maxValor * _EstiloGrafica.margenSuperior;
 
     return BarChart(
       BarChartData(
         maxY: maxY,
         alignment: BarChartAlignment.spaceAround,
         barTouchData: BarTouchData(
+          // El tooltip por hover y el fijado se gestionan juntos en
+          // [touchCallback]; el manejo integrado sobrescribiría los
+          // indicadores fijados en cada repintado.
+          handleBuiltInTouches: false,
+          touchCallback: (FlTouchEvent event, BarTouchResponse? response) {
+            final spot = response?.spot;
+            final actual = spot == null
+                ? null
+                : (
+                    grupo: spot.touchedBarGroupIndex,
+                    barra: spot.touchedRodDataIndex,
+                  );
+
+            if (event is FlPointerExitEvent || event is FlPanEndEvent) {
+              if (_hover != null) setState(() => _hover = null);
+              return;
+            }
+
+            if (event is FlTapUpEvent) {
+              // Tocar la misma barra (o el vacío) desfija el tooltip.
+              setState(() {
+                _fijado = _esMismo(_fijado, actual) ? null : actual;
+              });
+              return;
+            }
+
+            if (!_esMismo(_hover, actual)) {
+              setState(() => _hover = actual);
+            }
+          },
           touchTooltipData: BarTouchTooltipData(
             getTooltipColor: (_) => cs.inverseSurface,
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
               final fila = datos[group.x];
-              final esVentas = rodIndex == 0;
+              final tipo = TipoMovimiento.values[rodIndex];
               return BarTooltipItem(
                 '${fila['nombre_mes']} ${fila['anio']}\n',
                 TextStyle(
                   color: cs.onInverseSurface,
                   fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                  fontSize: _EstiloGrafica.tamanoTexto,
                 ),
                 children: [
                   TextSpan(
-                    text:
-                        '${esVentas ? "Ventas" : "Compras"}: ${moneda(rod.toY)}',
+                    text: '${tipo.etiqueta}: ${moneda(rod.toY)}',
                     style: TextStyle(
                       color: cs.onInverseSurface,
                       fontWeight: FontWeight.w400,
-                      fontSize: 12,
+                      fontSize: _EstiloGrafica.tamanoTexto,
                     ),
                   ),
                 ],
@@ -154,7 +219,7 @@ class _GraficaBarras extends StatelessWidget {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          horizontalInterval: maxY / 4,
+          horizontalInterval: maxY / _EstiloGrafica.divisiones,
           getDrawingHorizontalLine: (value) =>
               FlLine(color: cs.outlineVariant.withAlpha(120), strokeWidth: 1),
         ),
@@ -165,8 +230,8 @@ class _GraficaBarras extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 56,
-              interval: maxY / 4,
+              reservedSize: _EstiloGrafica.reservedSizeEjeY,
+              interval: maxY / _EstiloGrafica.divisiones,
               getTitlesWidget: (value, meta) => Text(
                 _compacto(value),
                 style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
@@ -176,7 +241,7 @@ class _GraficaBarras extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 28,
+              reservedSize: _EstiloGrafica.reservedSizeEjeX,
               getTitlesWidget: (value, meta) {
                 final indice = value.toInt();
                 if (indice < 0 || indice >= datos.length) {
@@ -197,24 +262,22 @@ class _GraficaBarras extends StatelessWidget {
           for (int i = 0; i < datos.length; i++)
             BarChartGroupData(
               x: i,
-              barsSpace: 4,
+              barsSpace: _EstiloGrafica.espacioBarras,
+              showingTooltipIndicators: [
+                if (_hover?.grupo == i) _hover!.barra,
+                if (_fijado?.grupo == i && !_esMismo(_fijado, _hover))
+                  _fijado!.barra,
+              ],
               barRods: [
-                BarChartRodData(
-                  toY: _aDouble(datos[i]['total_ventas']),
-                  color: cs.primary,
-                  width: 10,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(3),
+                for (final tipo in TipoMovimiento.values)
+                  BarChartRodData(
+                    toY: _aDouble(datos[i][tipo.campoTotal]),
+                    color: _colorTipo(tipo, cs),
+                    width: _EstiloGrafica.anchoBarra,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(_EstiloGrafica.radioBarra),
+                    ),
                   ),
-                ),
-                BarChartRodData(
-                  toY: _aDouble(datos[i]['total_compras']),
-                  color: cs.tertiary,
-                  width: 10,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(3),
-                  ),
-                ),
               ],
             ),
         ],
@@ -222,6 +285,12 @@ class _GraficaBarras extends StatelessWidget {
     );
   }
 }
+
+Color _colorTipo(TipoMovimiento tipo, ColorScheme cs) =>
+    tipo == TipoMovimiento.ventas ? cs.primary : cs.tertiary;
+
+bool _esMismo(({int grupo, int barra})? a, ({int grupo, int barra})? b) =>
+    a != null && b != null && a.grupo == b.grupo && a.barra == b.barra;
 
 double _aDouble(dynamic valor) {
   if (valor == null) return 0;
