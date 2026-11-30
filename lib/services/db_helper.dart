@@ -3,6 +3,9 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
+  /// Versión actual del esquema. Se usa también al validar/importar copias.
+  static const int schemaVersion = 14;
+
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
 
@@ -27,7 +30,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 14,
+      version: schemaVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -35,7 +38,7 @@ class DatabaseHelper {
   }
 
   // Metodos para facilitar las pruebas
-  Future<void> testOnCreate(Database db, [int version = 14]) =>
+  Future<void> testOnCreate(Database db, [int version = schemaVersion]) =>
       _onCreate(db, version);
 
   Future<void> testOnUpgrade(Database db, int oldVersion, int newVersion) =>

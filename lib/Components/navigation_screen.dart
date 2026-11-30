@@ -10,6 +10,7 @@ import 'package:cafe_valdivia/Pages/Proveedor/proveedor_lista.dart';
 import 'package:cafe_valdivia/Pages/Receta/receta_lista_page.dart';
 import 'package:cafe_valdivia/Debug/debug_panel.dart';
 import 'package:cafe_valdivia/Debug/debug_state.dart';
+import 'package:cafe_valdivia/providers/app_reload_provider.dart';
 import 'package:cafe_valdivia/providers/navigation_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +40,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   @override
   Widget build(BuildContext context) {
     final currentPageIndex = ref.watch(navigationProvider);
+    final recarga = ref.watch(appReloadProvider);
 
     return Scaffold(
       // La AppBar con el título "Cafe Valdivia" solo se muestra en el Home.
@@ -76,7 +78,12 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
             )
           : null,
       drawer: const AppDrawer(),
-      body: pages[currentPageIndex],
+      body: KeyedSubtree(
+        // Al importar una base se incrementa la recarga para remontar la
+        // sección visible y descartar los datos en caché de los providers.
+        key: ValueKey('nav_${currentPageIndex}_$recarga'),
+        child: pages[currentPageIndex],
+      ),
     );
   }
 }
