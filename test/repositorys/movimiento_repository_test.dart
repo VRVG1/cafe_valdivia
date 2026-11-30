@@ -220,5 +220,33 @@ void main() {
         expect(clientes.first['total'], 500.0);
       },
     );
+
+    test('unidadesVendidas respeta el rango de fechas', () async {
+      final unidadId = await crearUnidad();
+      final articuloId = await crearArticulo(unidadId);
+      final clienteId = await crearCliente();
+
+      Future<void> crearVenta(String fecha, double cantidad) async {
+        final ventaId = await database.insert('Venta', {
+          'id_cliente': clienteId,
+          'fecha': fecha,
+          'pagado': 1,
+        });
+        await database.insert('Detalle_Venta', {
+          'id_venta': ventaId,
+          'id_articulo': articuloId,
+          'cantidad': cantidad,
+          'precio_unitario_venta': 10.0,
+        });
+      }
+
+      await crearVenta('2026-03-10T10:00:00.000', 1.5);
+      await crearVenta('2026-03-20T10:00:00.000', 2.0);
+      // Fuera del rango: no debe contarse.
+      await crearVenta('2026-05-10T10:00:00.000', 10.0);
+
+      const rango = RangoFechas('2026-03-01', '2026-03-31');
+      expect(await repo.unidadesVendidas(rango: rango), 3.5);
+    });
   });
 }

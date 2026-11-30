@@ -1,5 +1,6 @@
 import 'package:cafe_valdivia/core/models/rango_fechas.dart';
 import 'package:cafe_valdivia/core/utils/meses.dart';
+import 'package:cafe_valdivia/core/utils/rango_fechas_util.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
 import 'package:cafe_valdivia/providers/Movimiento/estadisticas_provider.dart';
 import 'package:cafe_valdivia/providers/Movimiento/movimiento_notifier.dart';
@@ -12,6 +13,9 @@ Widget scopeEstadisticas({
   required RangoFechas semana,
   required RangoFechas mes,
   int? anio,
+  List<Map<String, dynamic>>? historico,
+  double unidadesAnio = 0,
+  double unidadesHistorico = 0,
   required Widget child,
 }) {
   final anioTarget = anio ?? DateTime.now().year;
@@ -83,8 +87,26 @@ Widget scopeEstadisticas({
         anioTarget,
       ).overrideWith((ref) async => mensual),
       movimientoHistoricoProvider.overrideWith(
-        (ref) async => <Map<String, dynamic>>[],
+        (ref) async => historico ?? <Map<String, dynamic>>[],
       ),
+      unidadesVendidasProvider(
+        RangoFechasUtil.anio(anioTarget),
+      ).overrideWith((ref) async => unidadesAnio),
+      unidadesVendidasProvider(
+        RangoFechasUtil.historico,
+      ).overrideWith((ref) async => unidadesHistorico),
+      topProductosProvider(
+        RangoFechasUtil.anio(anioTarget),
+      ).overrideWith((ref) async => <Map<String, dynamic>>[]),
+      topClientesProvider(
+        RangoFechasUtil.anio(anioTarget),
+      ).overrideWith((ref) async => <Map<String, dynamic>>[]),
+      topProductosProvider(
+        RangoFechasUtil.historico,
+      ).overrideWith((ref) async => <Map<String, dynamic>>[]),
+      topClientesProvider(
+        RangoFechasUtil.historico,
+      ).overrideWith((ref) async => <Map<String, dynamic>>[]),
       topProductosProvider(semana).overrideWith(
         (ref) async => [
           {

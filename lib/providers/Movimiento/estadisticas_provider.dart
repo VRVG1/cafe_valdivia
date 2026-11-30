@@ -32,6 +32,19 @@ final topProductosProvider =
       });
     });
 
+/// Unidades vendidas dentro de un rango. Se usa en los totales de Año e
+/// Histórico, donde las filas mensuales no incluyen cantidades.
+final unidadesVendidasProvider = FutureProvider.family<double, RangoFechas>((
+  ref,
+  rango,
+) async {
+  final repo = ref.watch(movimientoRepositoryProvider);
+  return repo.unidadesVendidas(rango: rango).catchError((Object error) {
+    appLogger.e(error);
+    return 0.0;
+  });
+});
+
 /// Clientes con mayor monto de ventas dentro de un rango de fechas.
 final topClientesProvider =
     FutureProvider.family<List<Map<String, dynamic>>, RangoFechas>((

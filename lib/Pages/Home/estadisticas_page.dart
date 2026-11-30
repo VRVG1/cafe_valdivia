@@ -50,8 +50,6 @@ class _Resumen {
 
   /// Dinero ganado según el criterio pedido: ventas menos compras.
   double get ganancia => ventas - compras;
-  double get ticketVenta => numVentas == 0 ? 0 : ventas / numVentas;
-  double get ticketCompra => numCompras == 0 ? 0 : compras / numCompras;
 }
 
 /// Vista que abre el Home al presionar una de sus cartas de resumen.
@@ -132,22 +130,15 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
             ),
             const SizedBox(height: 12),
             Padding(padding: AppPadding.hMd, child: _estadisticas(resumen, cs)),
-            if (_esDiario) ...[
-              const SizedBox(height: 24),
-              Padding(
-                padding: AppPadding.hMd,
-                child: seccionEtiqueta('Ventas y compras por día', cs),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: AppPadding.hMd,
-                child: _graficaDiaria(rango, cs, tt),
-              ),
-            ],
             const SizedBox(height: 24),
             Padding(
               padding: AppPadding.hMd,
-              child: seccionEtiqueta('Ventas y compras por mes', cs),
+              child: seccionEtiqueta(
+                _periodo == PeriodoEstadistica.historico
+                    ? 'Ventas y compras por año'
+                    : 'Ventas y compras por mes',
+                cs,
+              ),
             ),
             const SizedBox(height: 12),
             Padding(
@@ -224,7 +215,12 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
     } else {
       movimientos = ref.watch(movimientoHistoricoProvider);
     }
-    return _transformar(movimientos, _resumenMensual);
+    final unidades = ref.watch(unidadesVendidasProvider(_rangoActual()));
+    return _combinar(
+      movimientos,
+      unidades,
+      (filas, cantidad) => _resumenMensual(filas, cantidad),
+    );
   }
 
   Future<void> _recargar(RangoFechas rango) async {
@@ -232,6 +228,7 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
     ref.invalidate(comprasPorDiaProvider(rango));
     ref.invalidate(movimientoMensualProvider(_anio));
     ref.invalidate(movimientoHistoricoProvider);
+    ref.invalidate(unidadesVendidasProvider(rango));
     ref.invalidate(topProductosProvider(rango));
     ref.invalidate(topClientesProvider(rango));
   }
@@ -386,16 +383,6 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
             cs: cs,
           ),
           resumenFila(
-            label: 'Ticket promedio de venta',
-            value: moneda(data.ticketVenta),
-            cs: cs,
-          ),
-          resumenFila(
-            label: 'Ticket promedio de compra',
-            value: moneda(data.ticketCompra),
-            cs: cs,
-          ),
-          resumenFila(
             label: 'Unidades vendidas',
             value: _cantidad(data.cantidadVentas),
             cs: cs,
@@ -417,57 +404,6 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
     );
   }
 
-  Widget _graficaDiaria(RangoFechas rango, ColorScheme cs, TextTheme tt) {
-    final diario = _diario!;
-    final async = _combinar(
-      diario.ventas,
-      diario.compras,
-      (ventas, compras) => _barrasDiarias(ventas, compras, rango),
-    );
-
-    return Container(
-      padding: AppPadding.allMd,
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: AppRadius.lgCircular,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _leyenda(cs, tt),
-          const SizedBox(height: 16),
-          async.when(
-            data: (barras) => barras.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: Text(
-                        'Sin movimientos en el periodo',
-                        style: tt.bodyMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  )
-                : GraficaBarrasMovimientos(
-                    datos: barras,
-                    altura: 220,
-                    anchoBarra: 9,
-                  ),
-            loading: () => const SizedBox(
-              height: 220,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (error, stack) => ErrorView(
-              message: 'No se pudo cargar la gráfica',
-              onRetry: () => _recargar(rango),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _graficaHistorica(ColorScheme cs, TextTheme tt) {
     final async = ref.watch(movimientoHistoricoProvider);
     return Container(
@@ -482,30 +418,28 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
           _leyenda(cs, tt),
           const SizedBox(height: 16),
           async.when(
-            data: (filas) => filas.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: Text(
-                        'Sin movimientos registrados',
-                        style: tt.bodyMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
+            data: (filas) {
+              // La serie histórica viene por mes; se agrupa por año para no
+              // llenar la gráfica de barras.
+              final barras = _barrasPorAnio(filas);
+              return barras.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Text(
+                          'Sin movimientos registrados',
+                          style: tt.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                  )
-                : GraficaBarrasMovimientos(
-                    datos: [
-                      for (final fila in filas)
-                        BarraMovimiento(
-                          etiqueta: '${fila['nombre_mes']}',
-                          ventas: valorNumerico(fila['total_ventas']),
-                          compras: valorNumerico(fila['total_compras']),
-                        ),
-                    ],
-                    altura: 220,
-                    anchoBarra: 8,
-                  ),
+                    )
+                  : GraficaBarrasMovimientos(
+                      datos: barras,
+                      altura: 220,
+                      anchoBarra: 24,
+                    );
+            },
             loading: () => const SizedBox(
               height: 220,
               child: Center(child: CircularProgressIndicator()),
@@ -762,7 +696,10 @@ _Resumen _resumenDiario(
   );
 }
 
-_Resumen _resumenMensual(List<Map<String, dynamic>> filas) {
+_Resumen _resumenMensual(
+  List<Map<String, dynamic>> filas,
+  double unidadesVendidas,
+) {
   return _Resumen(
     ventas: filas.fold(
       0,
@@ -777,74 +714,33 @@ _Resumen _resumenMensual(List<Map<String, dynamic>> filas) {
       0,
       (suma, fila) => suma + _aInt(fila['num_compras']),
     ),
-    cantidadVentas: 0,
+    cantidadVentas: unidadesVendidas,
   );
 }
 
-/// Construye una serie diaria completa (incluye días sin movimientos).
-List<BarraMovimiento> _barrasDiarias(
-  List<Map<String, dynamic>> ventas,
-  List<Map<String, dynamic>> compras,
-  RangoFechas rango,
-) {
-  final porFecha = <String, Map<String, dynamic>>{};
-  for (final fila in ventas) {
-    porFecha['${fila['fecha']}'] = fila;
-  }
-  for (final fila in compras) {
-    final fecha = '${fila['fecha']}';
-    final actual = porFecha[fecha] ?? <String, dynamic>{};
-    porFecha[fecha] = {...actual, 'total_compra': fila['total_compra'] ?? 0};
-  }
-
-  final inicio = DateTime.parse('${rango.fechaInicio}T00:00:00');
-  final fin = DateTime.parse('${rango.fechaFin}T00:00:00');
-  const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  final resultado = <BarraMovimiento>[];
-
-  for (
-    var dia = inicio;
-    !dia.isAfter(fin);
-    dia = dia.add(const Duration(days: 1))
-  ) {
-    final clave = dia.toIso8601String().substring(0, 10);
-    final fila = porFecha[clave];
-    final indice = resultado.length;
-    final etiqueta = dias[dia.weekday - 1];
-    resultado.add(
-      BarraMovimiento(
-        // En meses largos se etiqueta cada 5 días para no amontonar texto.
-        etiqueta: _esDiarioLargo(rango) && indice % 5 != 0 ? '' : etiqueta,
-        ventas: valorNumerico(fila?['total_venta']),
-        compras: valorNumerico(fila?['total_compra']),
-      ),
+/// Agrupa las filas mensuales en una sola barra por año.
+List<BarraMovimiento> _barrasPorAnio(List<Map<String, dynamic>> filas) {
+  final porAnio = <int, ({double ventas, double compras})>{};
+  for (final fila in filas) {
+    final anio = _aInt(fila['anio']);
+    final actual = porAnio[anio] ?? (ventas: 0.0, compras: 0.0);
+    porAnio[anio] = (
+      ventas: actual.ventas + valorNumerico(fila['total_ventas']),
+      compras: actual.compras + valorNumerico(fila['total_compras']),
     );
   }
-
-  return resultado;
-}
-
-bool _esDiarioLargo(RangoFechas rango) {
-  final inicio = DateTime.parse('${rango.fechaInicio}T00:00:00');
-  final fin = DateTime.parse('${rango.fechaFin}T00:00:00');
-  return fin.difference(inicio).inDays > 10;
+  final anios = porAnio.keys.toList()..sort();
+  return [
+    for (final anio in anios)
+      BarraMovimiento(
+        etiqueta: '$anio',
+        ventas: porAnio[anio]!.ventas,
+        compras: porAnio[anio]!.compras,
+      ),
+  ];
 }
 
 // ── Adaptadores de AsyncValue ────────────────────────────────────────────
-
-AsyncValue<T> _transformar<T, R>(
-  AsyncValue<R> source,
-  T Function(R data) transform,
-) {
-  if (source.isLoading) return const AsyncValue.loading();
-  if (source.hasError) {
-    return AsyncValue.error(
-      source.error!,
-      source.stackTrace ?? StackTrace.empty,
-    );
-  }
-  return AsyncValue.data(transform(source.value as R));
-}
 
 AsyncValue<T> _combinar<A, B, T>(
   AsyncValue<A> a,

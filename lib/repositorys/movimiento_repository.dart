@@ -132,9 +132,32 @@ class MovimientoRepository {
     );
   }
 
+  /// Unidades vendidas dentro de [rango].
+  ///
+  /// `V_Movimiento_Mensual` no incluye cantidades, así que esta consulta se
+  /// usa para los totales de Año e Histórico (en Semana/Mes ya vienen en las
+  /// filas diarias como `total_cantidad`).
+  Future<double> unidadesVendidas({required RangoFechas rango}) async {
+    final db = await dbHelper.database;
+    final filas = await db.rawQuery(
+      '''
+    SELECT IFNULL(SUM(cantidad), 0) AS total
+    FROM V_Venta_Detallada
+    WHERE date(fecha) BETWEEN ? AND ?
+  ''',
+      [rango.fechaInicio, rango.fechaFin],
+    );
+    return _aDouble(filas.first['total']);
+  }
+
   static int _aInt(dynamic valor) {
     if (valor is num) return valor.toInt();
     return int.tryParse(valor?.toString() ?? '') ?? 0;
+  }
+
+  static double _aDouble(dynamic valor) {
+    if (valor is num) return valor.toDouble();
+    return double.tryParse(valor?.toString() ?? '') ?? 0;
   }
 
   static String _periodo(DateTime fecha) =>
