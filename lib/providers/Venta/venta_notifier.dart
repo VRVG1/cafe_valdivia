@@ -3,6 +3,7 @@ import 'package:cafe_valdivia/core/models/venta.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/models/rango_fechas.dart';
 import 'package:cafe_valdivia/core/utils/logger.dart';
+import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:cafe_valdivia/providers/providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -54,6 +55,43 @@ class VentaNotifier extends _$VentaNotifier {
     if (!ref.mounted) return;
     ref.invalidateSelf();
     await future;
+  }
+
+  /// Registra un abono parcial y recalcula el estado `pagado` de la venta.
+  Future<int> registrarAbono(
+    int idVenta, {
+    required double monto,
+    required DateTime fecha,
+    String? nota,
+  }) async {
+    final id = await ref
+        .read(abonoVentaRepositoryProvider)
+        .registrar(idVenta: idVenta, monto: monto, fecha: fecha, nota: nota);
+    _invalidarAbonos(idVenta);
+    return id;
+  }
+
+  /// Abona el saldo restante de una venta.
+  Future<int> liquidarSaldo(int idVenta) async {
+    final id = await ref.read(abonoVentaRepositoryProvider).liquidar(idVenta);
+    _invalidarAbonos(idVenta);
+    return id;
+  }
+
+  /// Anula un abono por error de carga, recalculando el saldo y el estado.
+  Future<int> anularAbono(int idAbono, int idVenta) async {
+    final filas = await ref.read(abonoVentaRepositoryProvider).anular(idAbono);
+    _invalidarAbonos(idVenta);
+    return filas;
+  }
+
+  void _invalidarAbonos(int idVenta) {
+    if (!ref.mounted) return;
+    ref.invalidate(abonosVentaProvider(idVenta));
+    ref.invalidate(saldoVentaProvider(idVenta));
+    ref.invalidate(cuentasPorCobrarProvider);
+    ref.invalidate(ventaDetalladaProvider);
+    ref.invalidateSelf();
   }
 }
 

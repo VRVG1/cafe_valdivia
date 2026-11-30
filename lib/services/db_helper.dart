@@ -27,7 +27,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 13,
+      version: 14,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -35,8 +35,11 @@ class DatabaseHelper {
   }
 
   // Metodos para facilitar las pruebas
-  Future<void> testOnCreate(Database db, [int version = 13]) =>
+  Future<void> testOnCreate(Database db, [int version = 14]) =>
       _onCreate(db, version);
+
+  Future<void> testOnUpgrade(Database db, int oldVersion, int newVersion) =>
+      _onUpgrade(db, oldVersion, newVersion);
 
   Future<void> testOnConfigure(Database db) => _onConfigure(db);
   void setMockDatabase(Database database) {
@@ -112,6 +115,57 @@ class DatabaseHelper {
     if (oldversion < 13) {
       await _recreateViews(db);
     }
+
+    // Abonos parciales de ventas: tabla nueva, vista de saldos y backfill de
+    // las ventas que ya estaban marcadas como pagadas.
+    if (oldversion < 14) {
+      await _createAbonoVentaTable(db);
+      await _recreateViews(db);
+      await _backfillAbonosVenta(db);
+    }
+  }
+
+  Future<void> _createAbonoVentaTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Abono_Venta (
+        id_abono INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_venta INTEGER NOT NULL,
+        monto REAL NOT NULL CHECK(monto > 0),
+        fecha DATETIME NOT NULL,
+        nota TEXT,
+        activo INTEGER DEFAULT 1,
+        deleted_at TIMESTAMP DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT NULL,
+        FOREIGN KEY (id_venta) REFERENCES Venta (id_venta) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_abono_venta ON Abono_Venta(id_venta, fecha)',
+    );
+  }
+
+  /// Las ventas pagadas antes de existir los abonos reciben un abono único por
+  /// su total. Así el campo `pagado` sigue siendo derivado de los abonos.
+  Future<void> _backfillAbonosVenta(Database db) async {
+    await db.execute('''
+      INSERT INTO Abono_Venta (id_venta, monto, fecha, nota, activo, updated_at)
+      SELECT
+        vr.id_venta,
+        IFNULL(vr.total_venta, 0) AS monto,
+        vr.fecha,
+        'Abono migrado',
+        1,
+        datetime('now')
+      FROM v_ventas_resumen vr
+      JOIN Venta v ON v.id_venta = vr.id_venta
+      WHERE v.pagado = 1
+        AND v.estado != 'cancelado'
+        AND IFNULL(vr.total_venta, 0) > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM Abono_Venta a
+          WHERE a.id_venta = vr.id_venta AND a.activo = 1
+        )
+    ''');
   }
 
   Future<void> _recreateViews(Database db) async {
@@ -130,6 +184,7 @@ class DatabaseHelper {
     await db.execute('DROP VIEW IF EXISTS V_Ventas_Por_Dia');
     await db.execute('DROP VIEW IF EXISTS V_Compras_Por_Dia');
     await db.execute('DROP VIEW IF EXISTS V_Movimiento_Mensual');
+    await db.execute('DROP VIEW IF EXISTS v_ventas_saldo');
 
     await _createViews(db);
   }
@@ -187,6 +242,45 @@ class DatabaseHelper {
   LEFT JOIN Detalle_Venta dv ON v.id_venta = dv.id_venta
   WHERE v.activo = 1 AND cl.activo = 1
   GROUP BY v.id_venta
+''');
+
+    // Saldo de cada venta. Los abonos se agrupan antes del JOIN para no
+    // duplicar el total cuando la venta tiene varios artículos.
+    await db.execute('''
+  CREATE VIEW IF NOT EXISTS v_ventas_saldo AS
+  WITH totales AS (
+    SELECT
+      v.id_venta,
+      v.fecha,
+      v.id_cliente,
+      v.pagado,
+      IFNULL(SUM(dv.cantidad * dv.precio_unitario_venta), 0) AS total
+    FROM Venta v
+    LEFT JOIN Detalle_Venta dv
+      ON dv.id_venta = v.id_venta AND dv.activo = 1
+    WHERE v.activo = 1 AND v.estado != 'cancelado'
+    GROUP BY v.id_venta
+  ),
+  abonos AS (
+    SELECT
+      id_venta,
+      IFNULL(SUM(monto), 0) AS abonado,
+      COUNT(*) AS num_abonos
+    FROM Abono_Venta
+    WHERE activo = 1
+    GROUP BY id_venta
+  )
+  SELECT
+    t.id_venta,
+    t.fecha,
+    t.id_cliente,
+    t.total,
+    IFNULL(a.abonado, 0) AS abonado,
+    MAX(t.total - IFNULL(a.abonado, 0), 0) AS saldo,
+    IFNULL(a.num_abonos, 0) AS num_abonos,
+    CASE WHEN IFNULL(a.abonado, 0) >= t.total THEN 1 ELSE 0 END AS pagado_calculado
+  FROM totales t
+  LEFT JOIN abonos a ON a.id_venta = t.id_venta
 ''');
 
     await db.execute('''
@@ -832,6 +926,8 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
     UNIQUE(id_venta, id_articulo)
   )
 ''');
+
+    await _createAbonoVentaTable(db);
 
     //RECETA
 

@@ -6,7 +6,7 @@ import 'package:cafe_valdivia/Components/listview_custom.dart';
 import 'package:cafe_valdivia/Components/quantity_buttons_widget.dart';
 import 'package:cafe_valdivia/Components/show_cart_item_modify_dialog.dart';
 import 'package:cafe_valdivia/Components/show_cart_options_sheet.dart';
-import 'package:cafe_valdivia/Components/show_confirm_pay_modal.dart';
+import 'package:cafe_valdivia/Components/show_abono_modal.dart';
 import 'package:cafe_valdivia/Pages/Venta/venta_seleccion_cliente_page.dart';
 import 'package:cafe_valdivia/Pages/Venta/venta_seleccion_producto_page.dart';
 import 'package:cafe_valdivia/core/models/venta.dart';
@@ -40,7 +40,6 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
   final bool _isLoading = false;
   bool _isButtonsExpresive = false;
   bool _isNegative = false;
-  bool _esPagado = false;
 
   final _clienteProducto = <String, dynamic>{"cliente": "", "producto": ""};
 
@@ -191,15 +190,17 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
     );
   }
 
-  Future<void> _resumenVenta() async {
+  Future<void> _resumenVenta(AbonoForm abono) async {
     final cliente = carritoDeVentas.first['cliente'];
 
+    // `pagado` se deriva de los abonos: si el usuario abona el total, el
+    // repositorio lo marca como pagado al registrar el abono.
     Venta venta = Venta(
       idCliente: cliente.id,
       fecha: _fechaSeleccionada,
-      pagado: _esPagado,
+      pagado: false,
       estado: VentaEstado.pendiente,
-      detalles: _descripcionController.text,
+      detalles: abono.nota ?? _descripcionController.text,
     );
 
     final List<DetalleVenta> detallesVentaList = [];
@@ -213,7 +214,25 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
       detallesVentaList.add(detalleVenta);
     }
 
-    await _procesarVenta(venta, detallesVentaList);
+    final int? ventaId = await _procesarVenta(venta, detallesVentaList);
+    if (ventaId == null || abono.monto <= 0 || !mounted) return;
+
+    try {
+      await ref
+          .read(ventaProvider.notifier)
+          .registrarAbono(
+            ventaId,
+            monto: abono.monto,
+            fecha: abono.fecha,
+            nota: abono.nota,
+          );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo registrar el abono: $error')),
+        );
+      }
+    }
   }
 
   @override
@@ -415,7 +434,10 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
           return sum + ((item['precio'] ?? 0) * (item['cantidad'] ?? 0));
         });
 
-        final double totalProductos = carritoDeVentas.fold<double>(0, (sum, item) {
+        final double totalProductos = carritoDeVentas.fold<double>(0, (
+          sum,
+          item,
+        ) {
           return sum + (item['cantidad'] as double? ?? 0);
         });
         return Container(
@@ -459,34 +481,40 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
                 height: 56,
                 child: FilledButton.icon(
                   onPressed: () async {
-                    if (carritoDeVentas.isNotEmpty) {
-                      if (await showConfirmPayModal(
+                    if (carritoDeVentas.isEmpty) {
+                      showDialog(
                         context: context,
-                        titulo: "Realizar Venta",
-                        cuerpo: "¿Confirmar venta por ${moneda(totalDinero)}?",
-                        esPagado: _esPagado,
-                        onPagadoChanged: (v) => setState(() => _esPagado = v),
-                        descripcionController: _descripcionController,
-                      )) {
-                        await _resumenVenta();
-                        if (context.mounted) {
-                          // Se limpia el filtro en el evento (no en dispose)
-                          // antes de salir de la pantalla.
-                          _filtroBusqueda.limpiar();
-                          Navigator.pop(context);
-                        }
-                      }
-                    } else {
-                      showConfirmPayModal(
-                        context: context,
-                        titulo: "Carrito vacío",
-                        cuerpo: "No hay productos en el carrito",
-                        esPagado: _esPagado,
-                        onPagadoChanged: (v) => setState(() => _esPagado = v),
-                        descripcionController: _descripcionController,
-                        mostrarSegundoBoton: false,
-                        mostrarCamposExtra: false,
+                        builder: (dialogContext) => AlertDialog(
+                          title: const Text("Carrito vacío"),
+                          content: const Text("No hay productos en el carrito"),
+                          actions: [
+                            FilledButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(),
+                              child: const Text("Aceptar"),
+                            ),
+                          ],
+                        ),
                       );
+                      return;
+                    }
+
+                    final abono = await showAbonoModal(
+                      context: context,
+                      titulo: "Realizar Venta",
+                      cuerpo: "¿Confirmar venta por ${moneda(totalDinero)}?",
+                      saldo: totalDinero,
+                      permitirCero: true,
+                      textoBoton: "Confirmar",
+                    );
+                    if (abono == null || !context.mounted) return;
+
+                    await _resumenVenta(abono);
+                    if (context.mounted) {
+                      // Se limpia el filtro en el evento (no en dispose)
+                      // antes de salir de la pantalla.
+                      _filtroBusqueda.limpiar();
+                      Navigator.pop(context);
                     }
                   },
                   icon: const Icon(Icons.shopping_cart_checkout_rounded),

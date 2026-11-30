@@ -3,13 +3,16 @@ import 'package:cafe_valdivia/Components/carta_resume.dart';
 import 'package:cafe_valdivia/Components/error_view.dart';
 import 'package:cafe_valdivia/Components/loading_view.dart';
 import 'package:cafe_valdivia/Components/resumen_fila.dart';
+import 'package:cafe_valdivia/Components/show_abono_modal.dart';
 import 'package:cafe_valdivia/Components/table_resume.dart';
 import 'package:cafe_valdivia/Components/transaction_header_card.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
+import 'package:cafe_valdivia/core/models/abono_venta.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/utils/detalle_utils.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
+import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,16 +28,70 @@ class DetalleVentaPage extends ConsumerWidget {
       'detalle_venta',
       ref.watch(ventaDetalladaProvider(id)),
     );
+    final saldoAsync = ref.watch(saldoVentaProvider(id));
+    final abonosAsync = ref.watch(abonosVentaProvider(id));
     final theme = Theme.of(context);
     final ColorScheme cs = theme.colorScheme;
     final tt = theme.textTheme;
 
-    ///funciones
-    void changePagado(int pagado) {
-      if (pagado == 1) {
-        ref.read(ventaProvider.notifier).markAsUnpaid(id);
-      } else {
-        ref.read(ventaProvider.notifier).markAsPaid(id);
+    void mostrarError(Object error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+
+    Future<void> registrarAbono(double pendiente) async {
+      final datos = await showAbonoModal(
+        context: context,
+        titulo: 'Registrar abono',
+        cuerpo: 'Saldo pendiente: ${monedaDesde(pendiente)}',
+        saldo: pendiente,
+      );
+      if (datos == null || !context.mounted) return;
+      try {
+        await ref
+            .read(ventaProvider.notifier)
+            .registrarAbono(
+              id,
+              monto: datos.monto,
+              fecha: datos.fecha,
+              nota: datos.nota,
+            );
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Abono registrado')));
+        }
+      } catch (error) {
+        mostrarError(error);
+      }
+    }
+
+    Future<void> liquidarSaldo() async {
+      try {
+        await ref.read(ventaProvider.notifier).liquidarSaldo(id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Saldo liquidado')));
+        }
+      } catch (error) {
+        mostrarError(error);
+      }
+    }
+
+    Future<void> anularAbono(AbonoVenta abono) async {
+      if (abono.id == null) return;
+      try {
+        await ref.read(ventaProvider.notifier).anularAbono(abono.id!, id);
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Abono anulado')));
+        }
+      } catch (error) {
+        mostrarError(error);
       }
     }
 
@@ -50,116 +107,223 @@ class DetalleVentaPage extends ConsumerWidget {
           );
           final int numArticulos = numeroDeArticulos(itemsFormateados);
 
+          final saldo = saldoAsync.asData?.value;
+          final double pendiente = saldo?['saldo'] ?? 0;
+          final double abonado = saldo?['abonado'] ?? 0;
+          final String estado = saldo == null
+              ? 'Cargando…'
+              : pendiente <= 0
+              ? 'Pagado'
+              : abonado > 0
+              ? 'Abonado parcial'
+              : 'Pendiente';
+          final Color colorFondo = saldo == null
+              ? cs.surfaceContainerHighest
+              : pendiente <= 0
+              ? cs.tertiaryContainer
+              : abonado > 0
+              ? cs.primaryContainer
+              : cs.errorContainer;
+          final Color colorTexto = saldo == null
+              ? cs.onSurfaceVariant
+              : pendiente <= 0
+              ? cs.onTertiaryContainer
+              : abonado > 0
+              ? cs.onPrimaryContainer
+              : cs.onErrorContainer;
+
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(ventaDetalladaProvider(id)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 8),
-                  TransactionHeaderCard(
-                    chip: Chip(
-                      label: TextButton(
-                        onPressed: () {
-                          changePagado(infoVenta['pagado']);
-                        },
-                        child: Text(
-                          (infoVenta['pagado'] == 1) ? "Pagado" : "No Pagado",
+            onRefresh: () async {
+              ref.invalidate(ventaDetalladaProvider(id));
+              ref.invalidate(saldoVentaProvider(id));
+              ref.invalidate(abonosVentaProvider(id));
+            },
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    TransactionHeaderCard(
+                      chip: Chip(
+                        label: Text(estado),
+                        backgroundColor: colorFondo,
+                        labelStyle: tt.bodySmall?.copyWith(
+                          color: colorTexto,
+                          fontWeight: FontWeight.w500,
                         ),
+                        side: BorderSide.none,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                       ),
-                      backgroundColor: infoVenta['pagado'] == 1
-                          ? cs.tertiaryContainer
-                          : cs.errorContainer,
-                      labelStyle: tt.bodySmall?.copyWith(
-                        color: infoVenta['pagado'] == 1
-                            ? cs.onTertiaryContainer
-                            : cs.onErrorContainer,
-                        fontWeight: FontWeight.w500,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'VENTA',
+                            style: tt.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.8,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '#VEN-${infoVenta['id_venta']}-${fechaORD(infoVenta['fecha'] ?? '')}',
+                            style: tt.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: cs.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${infoVenta['nombre_cliente'] ?? ''} ${infoVenta['apellido_cliente'] ?? ''}',
+                            style: tt.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            fecha(infoVenta['fecha'] ?? ''),
+                            style: tt.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                      side: BorderSide.none,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 20),
+                    seccionEtiqueta("Productos", cs),
+                    const SizedBox(height: 8),
+                    tableResume(cs, tt, itemsFormateados, [
+                      'Producto',
+                      'Cantidad',
+                      'Precio',
+                      'Total',
+                    ]),
+                    const SizedBox(height: 20),
+                    seccionEtiqueta("Resumen", cs),
+                    const SizedBox(height: 8),
+                    cartaResume(
+                      grandTotal: 0,
+                      cs: cs,
                       children: [
-                        Text(
-                          'VENTA',
-                          style: tt.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.8,
-                            color: cs.onSurfaceVariant,
-                          ),
+                        resumenFila(
+                          label: "Subtotal ($numArticulos artículos)",
+                          value: monedaDesde(venta['total']),
+                          cs: cs,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '#VEN-${infoVenta['id_venta']}-${fechaORD(infoVenta['fecha'] ?? '')}',
-                          style: tt.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: cs.primary,
-                          ),
+                        resumenFila(label: "Descuento", value: "0", cs: cs),
+                        resumenFila(
+                          label: "IVA(16%) - no aplica",
+                          value: "0",
+                          cs: cs,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${infoVenta['nombre_cliente'] ?? ''} ${infoVenta['apellido_cliente'] ?? ''}',
-                          style: tt.bodySmall?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          fecha(infoVenta['fecha'] ?? ''),
-                          style: tt.bodySmall?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
+                        const SizedBox(height: 4),
+                        Divider(color: cs.outlineVariant),
+                        const SizedBox(height: 4),
+                        resumenFila(
+                          label: "Total",
+                          isTotal: true,
+                          value: calcularTotal([
+                            double.tryParse(
+                                  venta['total']?.toString() ?? '0',
+                                ) ??
+                                0,
+                            0,
+                            0,
+                          ]),
+                          cs: cs,
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  seccionEtiqueta("Productos", cs),
-                  const SizedBox(height: 8),
-                  tableResume(cs, tt, itemsFormateados, [
-                    'Producto',
-                    'Cantidad',
-                    'Precio',
-                    'Total',
-                  ]),
-                  const SizedBox(height: 20),
-                  seccionEtiqueta("Resumen", cs),
-                  const SizedBox(height: 8),
-                  cartaResume(
-                    grandTotal: 0,
-                    cs: cs,
-                    children: [
-                      resumenFila(
-                        label: "Subtotal ($numArticulos artículos)",
-                        value: monedaDesde(venta['total']),
-                        cs: cs,
-                      ),
-                      resumenFila(label: "Descuento", value: "0", cs: cs),
-                      resumenFila(
-                        label: "IVA(16%) - no aplica",
-                        value: "0",
-                        cs: cs,
-                      ),
-                      const SizedBox(height: 4),
-                      Divider(color: cs.outlineVariant),
-                      const SizedBox(height: 4),
-                      resumenFila(
-                        label: "Total",
-                        isTotal: true,
-                        value: calcularTotal([
-                          double.tryParse(venta['total']?.toString() ?? '0') ??
-                              0,
-                          0,
-                          0,
-                        ]),
-                        cs: cs,
-                      ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: 20),
+                    seccionEtiqueta("Abonos", cs),
+                    const SizedBox(height: 8),
+                    cartaResume(
+                      grandTotal: 0,
+                      cs: cs,
+                      children: [
+                        resumenFila(
+                          label: "Abonado",
+                          value: monedaDesde(abonado),
+                          cs: cs,
+                        ),
+                        resumenFila(
+                          label: "Saldo pendiente",
+                          value: monedaDesde(pendiente),
+                          valueColor: pendiente > 0 ? cs.error : cs.primary,
+                          cs: cs,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: saldo == null || pendiente <= 0
+                                  ? null
+                                  : () => registrarAbono(pendiente),
+                              icon: const Icon(Icons.payments_outlined),
+                              label: const Text('Registrar abono'),
+                            ),
+                            if (saldo != null && pendiente > 0)
+                              OutlinedButton(
+                                onPressed: liquidarSaldo,
+                                child: const Text('Liquidar saldo'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (abonosAsync.isLoading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (abonosAsync.hasError)
+                          Text(
+                            'No se pudieron cargar los abonos',
+                            style: tt.bodySmall?.copyWith(color: cs.error),
+                          ),
+                        if (abonosAsync.asData?.value.isEmpty ?? true)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'Sin abonos registrados',
+                              style: tt.bodySmall?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        else
+                          for (final abono in abonosAsync.asData!.value)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.payments_rounded),
+                              title: Text(monedaDesde(abono.monto)),
+                              subtitle: Text(
+                                '${fecha(abono.fecha.toIso8601String())}${abono.nota != null ? ' · ${abono.nota}' : ''}',
+                              ),
+                              trailing: abono.id == null
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(Icons.undo_rounded),
+                                      tooltip: 'Anular abono',
+                                      onPressed: () => anularAbono(abono),
+                                    ),
+                            ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           );

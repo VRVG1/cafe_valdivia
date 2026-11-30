@@ -12,6 +12,7 @@ import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/format_kilos.dart';
 import 'package:cafe_valdivia/providers/Cliente/cliente_provider.dart';
+import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +29,7 @@ class ClienteDetallado extends ConsumerWidget {
       'cliente_detalle',
       ref.watch(clienteKilosProvider(clienteId)),
     );
+    final cuentasAsync = ref.watch(cuentasPorCobrarProvider(clienteId));
 
     String getKilos(AsyncValue<Map<String, dynamic>?> asyncKilos) {
       final data = asyncKilos.asData?.value;
@@ -37,6 +39,16 @@ class ClienteDetallado extends ConsumerWidget {
     String getTotal(AsyncValue<Map<String, dynamic>?> asyncKilos) {
       final data = asyncKilos.asData?.value;
       return monedaDesde(data?['total']);
+    }
+
+    String getPorCobrar(AsyncValue<List<Map<String, dynamic>>> asyncCuentas) {
+      final filas = asyncCuentas.asData?.value;
+      if (filas == null) return "X";
+      final total = filas.fold<double>(
+        0,
+        (suma, fila) => suma + _aDouble(fila['saldo']),
+      );
+      return monedaDesde(total);
     }
 
     return Scaffold(
@@ -145,6 +157,13 @@ class ClienteDetallado extends ConsumerWidget {
                             value: getTotal(asyncKilos),
                             color: theme.colorScheme.secondary,
                           ),
+                          const SizedBox(height: 16),
+                          _buildSalesCard(
+                            context: context,
+                            label: "Por cobrar",
+                            value: getPorCobrar(cuentasAsync),
+                            color: theme.colorScheme.tertiary,
+                          ),
                         ],
                       ),
                     ],
@@ -154,6 +173,11 @@ class ClienteDetallado extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  static double _aDouble(dynamic valor) {
+    if (valor is num) return valor.toDouble();
+    return double.tryParse(valor?.toString() ?? '') ?? 0;
   }
 
   Widget _buildSalesCard({
@@ -174,6 +198,7 @@ class ClienteDetallado extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
