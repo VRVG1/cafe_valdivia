@@ -10,6 +10,8 @@ import 'package:cafe_valdivia/Pages/Clientes/cliente_detallado.dart';
 import 'package:cafe_valdivia/Pages/Clientes/editarClienteDetallada.dart';
 import 'package:cafe_valdivia/core/models/cliente.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
+import 'package:cafe_valdivia/core/utils/format_kilos.dart';
 import 'package:cafe_valdivia/providers/Cliente/cliente_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,7 +96,27 @@ class Clientelista extends ConsumerWidget {
             },
             trailingBuilder: (cliente) {
               final kilos = (cliente['kilos'] as num?) ?? 0;
-              return Text('${kilos.toStringAsFixed(1)} KG');
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${formatearKilos(kilos)} kg',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    monedaDesde(cliente['total']),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ],
+              );
             },
             onTapCallback: (cliente) {
               final id = cliente['id_cliente'] as int?;

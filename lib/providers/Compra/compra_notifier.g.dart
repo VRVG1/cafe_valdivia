@@ -40,7 +40,7 @@ abstract class _$CompraNotifier
   FutureOr<List<Map<String, dynamic>>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -58,7 +58,7 @@ abstract class _$CompraNotifier
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 

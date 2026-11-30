@@ -20,7 +20,7 @@ class AppbarChips extends ConsumerStatefulWidget
   ConsumerState<AppbarChips> createState() => _AppbarChipsState();
 
   @override
-  Size get preferredSize => const Size.fromHeight(120.0);
+  Size get preferredSize => const Size.fromHeight(125.0);
 
   final List<TipoBusqueda> extraFilters;
   final String labelText;

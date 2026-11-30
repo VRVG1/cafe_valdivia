@@ -41,7 +41,7 @@ abstract class _$UnidadMedidaNotifier
   FutureOr<List<UnidadMedida>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<AsyncValue<List<UnidadMedida>>, List<UnidadMedida>>;
     final element =
@@ -52,6 +52,6 @@ abstract class _$UnidadMedidaNotifier
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

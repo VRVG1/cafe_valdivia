@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'orden_produccion.dart';
@@ -9,6 +9,7 @@ part of 'orden_produccion.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $OrdenProduccionCopyWith<OrdenProduccion> get copyWith => _$OrdenProduccionCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrdenProduccion&&(identical(other.id, id) || other.id == id)&&(identical(other.idReceta, idReceta) || other.idReceta == idReceta)&&(identical(other.cantidadProducida, cantidadProducida) || other.cantidadProducida == cantidadProducida)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.costoTotalProduccion, costoTotalProduccion) || other.costoTotalProduccion == costoTotalProduccion)&&(identical(other.notas, notas) || other.notas == notas)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as OrdenProduccion;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrdenProduccion&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.idReceta, _this.idReceta) || other.idReceta == _this.idReceta)&&(identical(other.cantidadProducida, _this.cantidadProducida) || other.cantidadProducida == _this.cantidadProducida)&&(identical(other.fecha, _this.fecha) || other.fecha == _this.fecha)&&(identical(other.costoTotalProduccion, _this.costoTotalProduccion) || other.costoTotalProduccion == _this.costoTotalProduccion)&&(identical(other.notas, _this.notas) || other.notas == _this.notas)&&(identical(other.activo, _this.activo) || other.activo == _this.activo)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idReceta,cantidadProducida,fecha,costoTotalProduccion,notas,activo,deletedAt,updatedAt);
+int get hashCode {
+  final _this = this as OrdenProduccion;
+  return Object.hash(runtimeType,_this.id,_this.idReceta,_this.cantidadProducida,_this.fecha,_this.costoTotalProduccion,_this.notas,_this.activo,_this.deletedAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'OrdenProduccion(id: $id, idReceta: $idReceta, cantidadProducida: $cantidadProducida, fecha: $fecha, costoTotalProduccion: $costoTotalProduccion, notas: $notas, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+  final _this = this as OrdenProduccion;
+  return 'OrdenProduccion(id: ${_this.id}, idReceta: ${_this.idReceta}, cantidadProducida: ${_this.cantidadProducida}, fecha: ${_this.fecha}, costoTotalProduccion: ${_this.costoTotalProduccion}, notas: ${_this.notas}, activo: ${_this.activo}, deletedAt: ${_this.deletedAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$OrdenProduccionCopyWithImpl<$Res>
 /// Create a copy of OrdenProduccion
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? idReceta = null,Object? cantidadProducida = null,Object? fecha = null,Object? costoTotalProduccion = null,Object? notas = freezed,Object? activo = null,Object? deletedAt = freezed,Object? updatedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(OrdenProduccion(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,idReceta: null == idReceta ? _self.idReceta : idReceta // ignore: cast_nullable_to_non_nullable
 as int,cantidadProducida: null == cantidadProducida ? _self.cantidadProducida : cantidadProducida // ignore: cast_nullable_to_non_nullable
@@ -243,16 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrdenProduccion&&(identical(other.id, id) || other.id == id)&&(identical(other.idReceta, idReceta) || other.idReceta == idReceta)&&(identical(other.cantidadProducida, cantidadProducida) || other.cantidadProducida == cantidadProducida)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.costoTotalProduccion, costoTotalProduccion) || other.costoTotalProduccion == costoTotalProduccion)&&(identical(other.notas, notas) || other.notas == notas)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrdenProduccion&&(identical(other.id, id) || other.id == id)&&(identical(other.idReceta, idReceta) || other.idReceta == idReceta)&&(identical(other.cantidadProducida, cantidadProducida) || other.cantidadProducida == cantidadProducida)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.costoTotalProduccion, costoTotalProduccion) || other.costoTotalProduccion == costoTotalProduccion)&&(identical(other.notas, notas) || other.notas == notas)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idReceta,cantidadProducida,fecha,costoTotalProduccion,notas,activo,deletedAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,idReceta,cantidadProducida,fecha,costoTotalProduccion,notas,activo,deletedAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'OrdenProduccion(id: $id, idReceta: $idReceta, cantidadProducida: $cantidadProducida, fecha: $fecha, costoTotalProduccion: $costoTotalProduccion, notas: $notas, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+    return 'OrdenProduccion(id: $id, idReceta: $idReceta, cantidadProducida: $cantidadProducida, fecha: $fecha, costoTotalProduccion: $costoTotalProduccion, notas: $notas, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
 }
 
 

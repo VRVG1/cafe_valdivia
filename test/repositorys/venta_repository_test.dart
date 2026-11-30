@@ -307,5 +307,98 @@ void main() {
       final detalles = await database.query('Detalle_Venta');
       expect(detalles, isEmpty);
     });
+
+    test(
+      'registrarNuevaVenta consolida líneas repetidas del mismo artículo',
+      () async {
+        final clienteId = await crearCliente();
+        final articuloId = await crearArticulo();
+
+        final ventaId = await ventaRepo.registrarNuevaVenta(
+          venta: Venta(
+            idCliente: clienteId,
+            fecha: DateTime.now(),
+            pagado: true,
+            estado: VentaEstado.completa,
+          ),
+          detallesVenta: [
+            DetalleVenta(
+              idVenta: 0,
+              idArticulo: articuloId,
+              cantidad: 24.0,
+              precioUnitarioVenta: 1.0,
+            ),
+            DetalleVenta(
+              idVenta: 0,
+              idArticulo: articuloId,
+              cantidad: 50.0,
+              precioUnitarioVenta: 1.0,
+            ),
+          ],
+        );
+
+        final detalles = await database.query(
+          'Detalle_Venta',
+          where: 'id_venta = ?',
+          whereArgs: [ventaId],
+        );
+
+        expect(detalles, hasLength(1));
+        expect(detalles.first['cantidad'], 74.0);
+        expect(detalles.first['precio_unitario_venta'], 1.0);
+
+        final articulo = await database.query(
+          'Articulo',
+          where: 'id_articulo = ?',
+          whereArgs: [articuloId],
+        );
+        expect(articulo.first['stock'], 26.0);
+      },
+    );
+
+    test(
+      'registrarNuevaVenta usa precio promedio al consolidar precios distintos',
+      () async {
+        final clienteId = await crearCliente();
+        final articuloId = await crearArticulo();
+
+        final ventaId = await ventaRepo.registrarNuevaVenta(
+          venta: Venta(
+            idCliente: clienteId,
+            fecha: DateTime.now(),
+            pagado: true,
+            estado: VentaEstado.completa,
+          ),
+          detallesVenta: [
+            DetalleVenta(
+              idVenta: 0,
+              idArticulo: articuloId,
+              cantidad: 24.0,
+              precioUnitarioVenta: 1.0,
+            ),
+            DetalleVenta(
+              idVenta: 0,
+              idArticulo: articuloId,
+              cantidad: 50.0,
+              precioUnitarioVenta: 2.0,
+            ),
+          ],
+        );
+
+        final detalles = await database.query(
+          'Detalle_Venta',
+          where: 'id_venta = ?',
+          whereArgs: [ventaId],
+        );
+
+        expect(detalles, hasLength(1));
+        expect(detalles.first['cantidad'], 74.0);
+        // Total conservado: (24 * 1) + (50 * 2) = 124; 124 / 74 = 1.675...
+        expect(
+          detalles.first['precio_unitario_venta'] as double,
+          closeTo(124.0 / 74.0, 0.0001),
+        );
+      },
+    );
   });
 }

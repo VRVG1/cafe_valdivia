@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'venta.dart';
@@ -9,6 +9,7 @@ part of 'venta.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $VentaCopyWith<Venta> get copyWith => _$VentaCopyWithImpl<Venta>(this as Venta, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Venta&&(identical(other.id, id) || other.id == id)&&(identical(other.idCliente, idCliente) || other.idCliente == idCliente)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.detalles, detalles) || other.detalles == detalles)&&(identical(other.pagado, pagado) || other.pagado == pagado)&&(identical(other.estado, estado) || other.estado == estado)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as Venta;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Venta&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.idCliente, _this.idCliente) || other.idCliente == _this.idCliente)&&(identical(other.fecha, _this.fecha) || other.fecha == _this.fecha)&&(identical(other.detalles, _this.detalles) || other.detalles == _this.detalles)&&(identical(other.pagado, _this.pagado) || other.pagado == _this.pagado)&&(identical(other.estado, _this.estado) || other.estado == _this.estado)&&(identical(other.activo, _this.activo) || other.activo == _this.activo)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idCliente,fecha,detalles,pagado,estado,activo,deletedAt,updatedAt);
+int get hashCode {
+  final _this = this as Venta;
+  return Object.hash(runtimeType,_this.id,_this.idCliente,_this.fecha,_this.detalles,_this.pagado,_this.estado,_this.activo,_this.deletedAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'Venta(id: $id, idCliente: $idCliente, fecha: $fecha, detalles: $detalles, pagado: $pagado, estado: $estado, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+  final _this = this as Venta;
+  return 'Venta(id: ${_this.id}, idCliente: ${_this.idCliente}, fecha: ${_this.fecha}, detalles: ${_this.detalles}, pagado: ${_this.pagado}, estado: ${_this.estado}, activo: ${_this.activo}, deletedAt: ${_this.deletedAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$VentaCopyWithImpl<$Res>
 /// Create a copy of Venta
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? idCliente = null,Object? fecha = null,Object? detalles = freezed,Object? pagado = freezed,Object? estado = freezed,Object? activo = null,Object? deletedAt = freezed,Object? updatedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Venta(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,idCliente: null == idCliente ? _self.idCliente : idCliente // ignore: cast_nullable_to_non_nullable
 as int,fecha: null == fecha ? _self.fecha : fecha // ignore: cast_nullable_to_non_nullable
@@ -243,16 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Venta&&(identical(other.id, id) || other.id == id)&&(identical(other.idCliente, idCliente) || other.idCliente == idCliente)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.detalles, detalles) || other.detalles == detalles)&&(identical(other.pagado, pagado) || other.pagado == pagado)&&(identical(other.estado, estado) || other.estado == estado)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Venta&&(identical(other.id, id) || other.id == id)&&(identical(other.idCliente, idCliente) || other.idCliente == idCliente)&&(identical(other.fecha, fecha) || other.fecha == fecha)&&(identical(other.detalles, detalles) || other.detalles == detalles)&&(identical(other.pagado, pagado) || other.pagado == pagado)&&(identical(other.estado, estado) || other.estado == estado)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idCliente,fecha,detalles,pagado,estado,activo,deletedAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,idCliente,fecha,detalles,pagado,estado,activo,deletedAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'Venta(id: $id, idCliente: $idCliente, fecha: $fecha, detalles: $detalles, pagado: $pagado, estado: $estado, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+    return 'Venta(id: $id, idCliente: $idCliente, fecha: $fecha, detalles: $detalles, pagado: $pagado, estado: $estado, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
 }
 
 

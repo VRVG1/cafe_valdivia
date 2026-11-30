@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'articulo.dart';
@@ -9,6 +9,7 @@ part of 'articulo.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $ArticuloCopyWith<Articulo> get copyWith => _$ArticuloCopyWithImpl<Articulo>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Articulo&&(identical(other.id, id) || other.id == id)&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.descripcion, descripcion) || other.descripcion == descripcion)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.idUnidad, idUnidad) || other.idUnidad == idUnidad)&&(identical(other.costoUnitario, costoUnitario) || other.costoUnitario == costoUnitario)&&(identical(other.precioVenta, precioVenta) || other.precioVenta == precioVenta)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as Articulo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Articulo&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.nombre, _this.nombre) || other.nombre == _this.nombre)&&(identical(other.descripcion, _this.descripcion) || other.descripcion == _this.descripcion)&&(identical(other.tipo, _this.tipo) || other.tipo == _this.tipo)&&(identical(other.idUnidad, _this.idUnidad) || other.idUnidad == _this.idUnidad)&&(identical(other.costoUnitario, _this.costoUnitario) || other.costoUnitario == _this.costoUnitario)&&(identical(other.precioVenta, _this.precioVenta) || other.precioVenta == _this.precioVenta)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.activo, _this.activo) || other.activo == _this.activo)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,nombre,descripcion,tipo,idUnidad,costoUnitario,precioVenta,stock,activo,deletedAt,updatedAt);
+int get hashCode {
+  final _this = this as Articulo;
+  return Object.hash(runtimeType,_this.id,_this.nombre,_this.descripcion,_this.tipo,_this.idUnidad,_this.costoUnitario,_this.precioVenta,_this.stock,_this.activo,_this.deletedAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'Articulo(id: $id, nombre: $nombre, descripcion: $descripcion, tipo: $tipo, idUnidad: $idUnidad, costoUnitario: $costoUnitario, precioVenta: $precioVenta, stock: $stock, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+  final _this = this as Articulo;
+  return 'Articulo(id: ${_this.id}, nombre: ${_this.nombre}, descripcion: ${_this.descripcion}, tipo: ${_this.tipo}, idUnidad: ${_this.idUnidad}, costoUnitario: ${_this.costoUnitario}, precioVenta: ${_this.precioVenta}, stock: ${_this.stock}, activo: ${_this.activo}, deletedAt: ${_this.deletedAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$ArticuloCopyWithImpl<$Res>
 /// Create a copy of Articulo
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? nombre = null,Object? descripcion = freezed,Object? tipo = null,Object? idUnidad = null,Object? costoUnitario = null,Object? precioVenta = null,Object? stock = null,Object? activo = null,Object? deletedAt = freezed,Object? updatedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Articulo(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,nombre: null == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
 as String,descripcion: freezed == descripcion ? _self.descripcion : descripcion // ignore: cast_nullable_to_non_nullable
@@ -247,16 +253,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Articulo&&(identical(other.id, id) || other.id == id)&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.descripcion, descripcion) || other.descripcion == descripcion)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.idUnidad, idUnidad) || other.idUnidad == idUnidad)&&(identical(other.costoUnitario, costoUnitario) || other.costoUnitario == costoUnitario)&&(identical(other.precioVenta, precioVenta) || other.precioVenta == precioVenta)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Articulo&&(identical(other.id, id) || other.id == id)&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.descripcion, descripcion) || other.descripcion == descripcion)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.idUnidad, idUnidad) || other.idUnidad == idUnidad)&&(identical(other.costoUnitario, costoUnitario) || other.costoUnitario == costoUnitario)&&(identical(other.precioVenta, precioVenta) || other.precioVenta == precioVenta)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,nombre,descripcion,tipo,idUnidad,costoUnitario,precioVenta,stock,activo,deletedAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,nombre,descripcion,tipo,idUnidad,costoUnitario,precioVenta,stock,activo,deletedAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'Articulo(id: $id, nombre: $nombre, descripcion: $descripcion, tipo: $tipo, idUnidad: $idUnidad, costoUnitario: $costoUnitario, precioVenta: $precioVenta, stock: $stock, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+    return 'Articulo(id: $id, nombre: $nombre, descripcion: $descripcion, tipo: $tipo, idUnidad: $idUnidad, costoUnitario: $costoUnitario, precioVenta: $precioVenta, stock: $stock, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
 }
 
 

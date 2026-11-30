@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'detalle_venta.dart';
@@ -9,6 +9,7 @@ part of 'detalle_venta.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $DetalleVentaCopyWith<DetalleVenta> get copyWith => _$DetalleVentaCopyWithImpl<D
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DetalleVenta&&(identical(other.id, id) || other.id == id)&&(identical(other.idVenta, idVenta) || other.idVenta == idVenta)&&(identical(other.idArticulo, idArticulo) || other.idArticulo == idArticulo)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.precioUnitarioVenta, precioUnitarioVenta) || other.precioUnitarioVenta == precioUnitarioVenta)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as DetalleVenta;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DetalleVenta&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.idVenta, _this.idVenta) || other.idVenta == _this.idVenta)&&(identical(other.idArticulo, _this.idArticulo) || other.idArticulo == _this.idArticulo)&&(identical(other.cantidad, _this.cantidad) || other.cantidad == _this.cantidad)&&(identical(other.precioUnitarioVenta, _this.precioUnitarioVenta) || other.precioUnitarioVenta == _this.precioUnitarioVenta)&&(identical(other.activo, _this.activo) || other.activo == _this.activo)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idVenta,idArticulo,cantidad,precioUnitarioVenta,activo,deletedAt,updatedAt);
+int get hashCode {
+  final _this = this as DetalleVenta;
+  return Object.hash(runtimeType,_this.id,_this.idVenta,_this.idArticulo,_this.cantidad,_this.precioUnitarioVenta,_this.activo,_this.deletedAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'DetalleVenta(id: $id, idVenta: $idVenta, idArticulo: $idArticulo, cantidad: $cantidad, precioUnitarioVenta: $precioUnitarioVenta, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+  final _this = this as DetalleVenta;
+  return 'DetalleVenta(id: ${_this.id}, idVenta: ${_this.idVenta}, idArticulo: ${_this.idArticulo}, cantidad: ${_this.cantidad}, precioUnitarioVenta: ${_this.precioUnitarioVenta}, activo: ${_this.activo}, deletedAt: ${_this.deletedAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$DetalleVentaCopyWithImpl<$Res>
 /// Create a copy of DetalleVenta
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? idVenta = null,Object? idArticulo = null,Object? cantidad = null,Object? precioUnitarioVenta = null,Object? activo = null,Object? deletedAt = freezed,Object? updatedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(DetalleVenta(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,idVenta: null == idVenta ? _self.idVenta : idVenta // ignore: cast_nullable_to_non_nullable
 as int,idArticulo: null == idArticulo ? _self.idArticulo : idArticulo // ignore: cast_nullable_to_non_nullable
@@ -241,16 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DetalleVenta&&(identical(other.id, id) || other.id == id)&&(identical(other.idVenta, idVenta) || other.idVenta == idVenta)&&(identical(other.idArticulo, idArticulo) || other.idArticulo == idArticulo)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.precioUnitarioVenta, precioUnitarioVenta) || other.precioUnitarioVenta == precioUnitarioVenta)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DetalleVenta&&(identical(other.id, id) || other.id == id)&&(identical(other.idVenta, idVenta) || other.idVenta == idVenta)&&(identical(other.idArticulo, idArticulo) || other.idArticulo == idArticulo)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.precioUnitarioVenta, precioUnitarioVenta) || other.precioUnitarioVenta == precioUnitarioVenta)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idVenta,idArticulo,cantidad,precioUnitarioVenta,activo,deletedAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,idVenta,idArticulo,cantidad,precioUnitarioVenta,activo,deletedAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'DetalleVenta(id: $id, idVenta: $idVenta, idArticulo: $idArticulo, cantidad: $cantidad, precioUnitarioVenta: $precioUnitarioVenta, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+    return 'DetalleVenta(id: $id, idVenta: $idVenta, idArticulo: $idArticulo, cantidad: $cantidad, precioUnitarioVenta: $precioUnitarioVenta, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
 }
 
 

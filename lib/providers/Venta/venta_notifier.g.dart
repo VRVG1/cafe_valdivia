@@ -40,7 +40,7 @@ abstract class _$VentaNotifier
   FutureOr<List<Map<String, dynamic>>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -58,7 +58,7 @@ abstract class _$VentaNotifier
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -259,4 +259,4 @@ final class VentasfiltradosProvider
   }
 }
 
-String _$ventasfiltradosHash() => r'c1362a0989d8d469257a9daaef41606250a63acc';
+String _$ventasfiltradosHash() => r'5429cdddcd646f955f996f241232d8a054629c5c';

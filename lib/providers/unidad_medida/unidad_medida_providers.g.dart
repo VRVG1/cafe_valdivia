@@ -85,7 +85,7 @@ abstract class _$UnidadMedidaDetail extends $AsyncNotifier<UnidadMedida> {
   FutureOr<UnidadMedida> build(int id);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<UnidadMedida>, UnidadMedida>;
     final element =
         ref.element
@@ -95,6 +95,6 @@ abstract class _$UnidadMedidaDetail extends $AsyncNotifier<UnidadMedida> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

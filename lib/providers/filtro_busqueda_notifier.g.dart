@@ -42,13 +42,13 @@ final class FiltroBusquedaNotifierProvider
 }
 
 String _$filtroBusquedaNotifierHash() =>
-    r'2b92164cf94d1bfb0e7c007592017de69c14baba';
+    r'fe60cc2aead5deb77a0ef7c97446f517a614a9e0';
 
 abstract class _$FiltroBusquedaNotifier extends $Notifier<FiltroBusqueda> {
   FiltroBusqueda build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<FiltroBusqueda, FiltroBusqueda>;
     final element =
         ref.element
@@ -58,6 +58,6 @@ abstract class _$FiltroBusquedaNotifier extends $Notifier<FiltroBusqueda> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

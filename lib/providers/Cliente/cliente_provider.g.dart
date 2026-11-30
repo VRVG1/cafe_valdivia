@@ -41,7 +41,7 @@ abstract class _$ClienteNotifier
   FutureOr<List<Map<String, dynamic>>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -59,7 +59,7 @@ abstract class _$ClienteNotifier
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -138,7 +138,7 @@ abstract class _$ClienteDetail extends $AsyncNotifier<Cliente> {
   FutureOr<Cliente> build(int id);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<Cliente>, Cliente>;
     final element =
         ref.element
@@ -148,7 +148,7 @@ abstract class _$ClienteDetail extends $AsyncNotifier<Cliente> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 

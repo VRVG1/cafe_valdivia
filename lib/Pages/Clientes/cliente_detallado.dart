@@ -9,6 +9,8 @@ import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/Pages/Clientes/editarClienteDetallada.dart';
 import 'package:cafe_valdivia/core/models/cliente.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
+import 'package:cafe_valdivia/core/utils/format_kilos.dart';
 import 'package:cafe_valdivia/providers/Cliente/cliente_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,14 +31,12 @@ class ClienteDetallado extends ConsumerWidget {
 
     String getKilos(AsyncValue<Map<String, dynamic>?> asyncKilos) {
       final data = asyncKilos.asData?.value;
-      final String kilo = data != null ? data['kilos'].toString() : "X";
-      return kilo;
+      return data != null ? formatearKilosDesde(data['kilos']) : "X";
     }
 
     String getTotal(AsyncValue<Map<String, dynamic>?> asyncKilos) {
       final data = asyncKilos.asData?.value;
-      final total = data?['total'] ?? 0;
-      return '\$${(total as num).toStringAsFixed(2)}';
+      return monedaDesde(data?['total']);
     }
 
     return Scaffold(
@@ -135,7 +135,7 @@ class ClienteDetallado extends ConsumerWidget {
                             context: context,
                             label: "Kilos",
                             value: getKilos(asyncKilos),
-                            unit: "KG",
+                            unit: "kg",
                             color: theme.colorScheme.primary,
                           ),
                           const SizedBox(height: 16),
@@ -143,7 +143,6 @@ class ClienteDetallado extends ConsumerWidget {
                             context: context,
                             label: "Monto",
                             value: getTotal(asyncKilos),
-                            unit: "MXN",
                             color: theme.colorScheme.secondary,
                           ),
                         ],
@@ -161,7 +160,7 @@ class ClienteDetallado extends ConsumerWidget {
     required BuildContext context,
     required String label,
     required String value,
-    required String unit,
+    String unit = '',
     required Color color,
   }) {
     final ThemeData theme = Theme.of(context);
@@ -191,13 +190,14 @@ class ClienteDetallado extends ConsumerWidget {
               ),
             ],
           ),
-          Text(
-            unit,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w500,
-              color: color,
+          if (unit.isNotEmpty)
+            Text(
+              unit,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w500,
+                color: color,
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'package:cafe_valdivia/Debug/debug_panel.dart';
 import 'package:cafe_valdivia/Pages/Options/options_list.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cafe_valdivia/Debug/debug_state.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
@@ -86,7 +87,6 @@ class ShimmerDetailsContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +189,6 @@ class ShimmerListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
 
     // baseColor: cs.primaryContainer.withAlpha(80),
     // highlightColor: cs.onPrimary,
@@ -753,6 +752,7 @@ class _ShimmerTablaComponentes extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _ShimmerTablaInsumos extends StatelessWidget {
   const _ShimmerTablaInsumos();
 

@@ -29,15 +29,16 @@ class Almacen extends ConsumerWidget {
   ///
   /// Para agregar otro grupo, agrega una entrada aquí.
   static const List<_FamiliaStock> _familias = [
-    _FamiliaStock('molido', 10),
-    _FamiliaStock('verde', 10000),
-    _FamiliaStock('tostado', 1000),
-    _FamiliaStock('bola', 1000),
-    _FamiliaStock('pergamino', 1000),
-    _FamiliaStock('Bolita', 400),
-    _FamiliaStock('Bolsa Cuarto', 100),
+    _FamiliaStock('Cordoba', 300),
+    _FamiliaStock('Cafe cereza', 1),
+    _FamiliaStock('Bolita', 200),
+    _FamiliaStock('Cafe verde', 300),
+    _FamiliaStock('pergamino', 1),
+    _FamiliaStock('Bolsa Cuarto', 200),
     _FamiliaStock('Bolsa Medio', 100),
-    _FamiliaStock('Bolsa Kilo', 100),
+    _FamiliaStock('Bolsa Kilo', 50),
+    _FamiliaStock('cafe molido', 10),
+    _FamiliaStock('cafe tostado', 10),
   ];
 
   /// Umbral superior: por encima de este porcentaje el stock se ve normal.
@@ -167,7 +168,7 @@ class _FamiliaStock {
 
   /// True si el nombre del artículo pertenece a esta familia.
   bool coincide(String nombreArticulo) =>
-      nombreArticulo.toLowerCase().contains(nombre.toLowerCase());
+      nombreArticulo.toLowerCase() == nombre.toLowerCase();
 }
 
 String _numero(double valor) {

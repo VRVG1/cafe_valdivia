@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'receta_detalle.dart';
@@ -9,6 +9,7 @@ part of 'receta_detalle.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $RecetaDetalleCopyWith<RecetaDetalle> get copyWith => _$RecetaDetalleCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecetaDetalle&&(identical(other.id, id) || other.id == id)&&(identical(other.idReceta, idReceta) || other.idReceta == idReceta)&&(identical(other.idArticulo, idArticulo) || other.idArticulo == idArticulo)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.idUnidad, idUnidad) || other.idUnidad == idUnidad)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  final _this = this as RecetaDetalle;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecetaDetalle&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.idReceta, _this.idReceta) || other.idReceta == _this.idReceta)&&(identical(other.idArticulo, _this.idArticulo) || other.idArticulo == _this.idArticulo)&&(identical(other.cantidad, _this.cantidad) || other.cantidad == _this.cantidad)&&(identical(other.idUnidad, _this.idUnidad) || other.idUnidad == _this.idUnidad)&&(identical(other.activo, _this.activo) || other.activo == _this.activo)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idReceta,idArticulo,cantidad,idUnidad,activo,deletedAt,updatedAt);
+int get hashCode {
+  final _this = this as RecetaDetalle;
+  return Object.hash(runtimeType,_this.id,_this.idReceta,_this.idArticulo,_this.cantidad,_this.idUnidad,_this.activo,_this.deletedAt,_this.updatedAt);
+}
 
 @override
 String toString() {
-  return 'RecetaDetalle(id: $id, idReceta: $idReceta, idArticulo: $idArticulo, cantidad: $cantidad, idUnidad: $idUnidad, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+  final _this = this as RecetaDetalle;
+  return 'RecetaDetalle(id: ${_this.id}, idReceta: ${_this.idReceta}, idArticulo: ${_this.idArticulo}, cantidad: ${_this.cantidad}, idUnidad: ${_this.idUnidad}, activo: ${_this.activo}, deletedAt: ${_this.deletedAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$RecetaDetalleCopyWithImpl<$Res>
 /// Create a copy of RecetaDetalle
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? idReceta = null,Object? idArticulo = null,Object? cantidad = null,Object? idUnidad = null,Object? activo = null,Object? deletedAt = freezed,Object? updatedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(RecetaDetalle(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,idReceta: null == idReceta ? _self.idReceta : idReceta // ignore: cast_nullable_to_non_nullable
 as int,idArticulo: null == idArticulo ? _self.idArticulo : idArticulo // ignore: cast_nullable_to_non_nullable
@@ -241,16 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecetaDetalle&&(identical(other.id, id) || other.id == id)&&(identical(other.idReceta, idReceta) || other.idReceta == idReceta)&&(identical(other.idArticulo, idArticulo) || other.idArticulo == idArticulo)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.idUnidad, idUnidad) || other.idUnidad == idUnidad)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecetaDetalle&&(identical(other.id, id) || other.id == id)&&(identical(other.idReceta, idReceta) || other.idReceta == idReceta)&&(identical(other.idArticulo, idArticulo) || other.idArticulo == idArticulo)&&(identical(other.cantidad, cantidad) || other.cantidad == cantidad)&&(identical(other.idUnidad, idUnidad) || other.idUnidad == idUnidad)&&(identical(other.activo, activo) || other.activo == activo)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,idReceta,idArticulo,cantidad,idUnidad,activo,deletedAt,updatedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,idReceta,idArticulo,cantidad,idUnidad,activo,deletedAt,updatedAt);
+}
 
 @override
 String toString() {
-  return 'RecetaDetalle(id: $id, idReceta: $idReceta, idArticulo: $idArticulo, cantidad: $cantidad, idUnidad: $idUnidad, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
+    return 'RecetaDetalle(id: $id, idReceta: $idReceta, idArticulo: $idArticulo, cantidad: $cantidad, idUnidad: $idUnidad, activo: $activo, deletedAt: $deletedAt, updatedAt: $updatedAt)';
 }
 
 

@@ -39,7 +39,7 @@ abstract class _$ProveedorList extends $AsyncNotifier<List<Proveedor>> {
   FutureOr<List<Proveedor>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<List<Proveedor>>, List<Proveedor>>;
     final element =
         ref.element
@@ -49,7 +49,7 @@ abstract class _$ProveedorList extends $AsyncNotifier<List<Proveedor>> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 

@@ -61,6 +61,39 @@ class VentaRepository extends BaseRepository<Venta> {
     );
   }
 
+  /// Consolida en una sola línea los detalles que repiten artículo.
+  ///
+  /// `Detalle_Venta` tiene la restricción `UNIQUE(id_venta, id_articulo)`, así
+  /// que no se puede insertar dos veces el mismo artículo en una venta. Cuando
+  /// el carrito tiene el mismo producto en varias líneas (por ejemplo, porque
+  /// salió de dos exhibiciones distintas), se suman las cantidades y se usa el
+  /// precio promedio ponderado para conservar el total de la venta.
+  List<DetalleVenta> _consolidarDetalles(List<DetalleVenta> detalles) {
+    final Map<int, DetalleVenta> porArticulo = <int, DetalleVenta>{};
+
+    for (final DetalleVenta detalle in detalles) {
+      final DetalleVenta? existente = porArticulo[detalle.idArticulo];
+      if (existente == null) {
+        porArticulo[detalle.idArticulo] = detalle;
+        continue;
+      }
+
+      final double cantidad = existente.cantidad + detalle.cantidad;
+      final double precioPromedio = cantidad == 0
+          ? detalle.precioUnitarioVenta
+          : ((existente.cantidad * existente.precioUnitarioVenta) +
+                    (detalle.cantidad * detalle.precioUnitarioVenta)) /
+                cantidad;
+
+      porArticulo[detalle.idArticulo] = existente.copyWith(
+        cantidad: cantidad,
+        precioUnitarioVenta: precioPromedio,
+      );
+    }
+
+    return porArticulo.values.toList();
+  }
+
   Future<int> registrarNuevaVenta({
     required Venta venta,
     required List<DetalleVenta> detallesVenta,
@@ -75,7 +108,7 @@ class VentaRepository extends BaseRepository<Venta> {
         conflictAlgorithm: ConflictAlgorithm.rollback,
       );
 
-      for (final DetalleVenta detalle in detallesVenta) {
+      for (final DetalleVenta detalle in _consolidarDetalles(detallesVenta)) {
         final Map<String, dynamic> copyDetalleVenta = sanitizeMapForDb(
           detalle.toJson(),
         );
