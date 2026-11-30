@@ -1,8 +1,9 @@
+import 'package:cafe_valdivia/core/models/rango_fechas.dart';
 import 'package:cafe_valdivia/repositorys/movimiento_repository.dart';
 import 'package:cafe_valdivia/services/db_helper.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUpAll(() {
@@ -40,21 +41,19 @@ void main() {
       if (database.isOpen) await database.close();
     });
 
-    Future<int> crearUnidad() => database.insert('Unidad_Medida', {
-          'nombre': 'Kilogramo',
-        });
+    Future<int> crearUnidad() =>
+        database.insert('Unidad_Medida', {'nombre': 'Kilogramo'});
 
-    Future<int> crearProveedor() => database.insert('Proveedor', {
-          'nombre': 'Proveedor Test',
-        });
+    Future<int> crearProveedor() =>
+        database.insert('Proveedor', {'nombre': 'Proveedor Test'});
 
-    Future<int> crearCliente() => database.insert('Cliente', {
-          'nombre': 'Cliente',
-          'apellido': 'Test',
-        });
+    Future<int> crearCliente() =>
+        database.insert('Cliente', {'nombre': 'Cliente', 'apellido': 'Test'});
 
-    Future<int> crearArticulo(int unidadId) => database.insert('Articulo', {
-          'nombre': 'Cafe Test ${DateTime.now().microsecondsSinceEpoch}',
+    Future<int> crearArticulo(int unidadId, [String? nombre]) =>
+        database.insert('Articulo', {
+          'nombre':
+              nombre ?? 'Cafe Test ${DateTime.now().microsecondsSinceEpoch}',
           'id_unidad': unidadId,
           'costo_unitario': 10,
           'precio_venta': 100,
@@ -145,5 +144,81 @@ void main() {
       expect(resultado[11]['periodo'], '2026-12');
       expect(resultado[11]['total_ventas'], 0.0);
     });
+
+    test(
+      'movimientoHistorico devuelve solo los periodos con movimientos',
+      () async {
+        final unidadId = await crearUnidad();
+        final articuloId = await crearArticulo(unidadId);
+        final clienteId = await crearCliente();
+
+        final ventaId = await database.insert('Venta', {
+          'id_cliente': clienteId,
+          'fecha': '2025-04-10T10:00:00.000',
+          'pagado': 1,
+        });
+        await database.insert('Detalle_Venta', {
+          'id_venta': ventaId,
+          'id_articulo': articuloId,
+          'cantidad': 1.5,
+          'precio_unitario_venta': 100.0,
+        });
+
+        final resultado = await repo.movimientoHistorico();
+
+        expect(resultado, hasLength(1));
+        expect(resultado.first['periodo'], '2025-04');
+        expect(resultado.first['nombre_mes'], 'Abr 2025');
+        expect(resultado.first['total_ventas'], 150.0);
+      },
+    );
+
+    test(
+      'topProductos y topClientes respetan el rango y ordenan por monto',
+      () async {
+        final unidadId = await crearUnidad();
+        final cafeClaro = await crearArticulo(unidadId, 'Cafe Claro');
+        final cafeOscuro = await crearArticulo(unidadId, 'Cafe Oscuro');
+        final clienteId = await crearCliente();
+
+        Future<int> crearVenta(
+          String fecha,
+          int articuloId,
+          double precio,
+        ) async {
+          final ventaId = await database.insert('Venta', {
+            'id_cliente': clienteId,
+            'fecha': fecha,
+            'pagado': 1,
+          });
+          await database.insert('Detalle_Venta', {
+            'id_venta': ventaId,
+            'id_articulo': articuloId,
+            'cantidad': 1.0,
+            'precio_unitario_venta': precio,
+          });
+          return ventaId;
+        }
+
+        await crearVenta('2026-03-10T10:00:00.000', cafeClaro, 200);
+        await crearVenta('2026-03-20T10:00:00.000', cafeOscuro, 300);
+        // Fuera del rango: no debe influir en los rankings.
+        await crearVenta('2026-05-10T10:00:00.000', cafeOscuro, 1000);
+
+        const rango = RangoFechas('2026-03-01', '2026-03-31');
+
+        final productos = await repo.topProductos(rango: rango);
+        expect(productos, hasLength(2));
+        expect(productos.first['nombre'], 'Cafe Oscuro');
+        expect(productos.first['total'], 300.0);
+        expect(productos.last['total'], 200.0);
+
+        final clientes = await repo.topClientes(rango: rango);
+        expect(clientes, hasLength(1));
+        expect(clientes.first['nombre'], 'Cliente Test');
+        expect(clientes.first['num_ventas'], 2);
+        expect(clientes.first['total'], 500.0);
+      },
+    );
   });
 }

@@ -1,6 +1,8 @@
 import 'package:cafe_valdivia/Components/carta_resume.dart';
 import 'package:cafe_valdivia/Components/loading_view.dart';
+import 'package:cafe_valdivia/Pages/Home/estadisticas_page.dart';
 import 'package:cafe_valdivia/Pages/Home/grafica_mensual.dart';
+import 'package:cafe_valdivia/core/models/tipo_movimiento.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/semana_actual.dart';
@@ -26,6 +28,13 @@ class Listhome extends ConsumerWidget {
     final ventasPorDia = ref.watch(ventasPorDiaProvider(rangoSemana));
     final comprasPorDia = ref.watch(comprasPorDiaProvider(rangoSemana));
 
+    /// Ambas cartas abren la misma vista; [foco] resalta el KPI elegido.
+    void abrirEstadisticas(TipoMovimiento foco) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => EstadisticasPage(foco: foco)));
+    }
+
     final cartas = <Widget>[
       ventasPorDia.when(
         data: (data) {
@@ -42,18 +51,21 @@ class Listhome extends ConsumerWidget {
             titulo: "Ventas de la semana",
             valor: moneda(total),
             detalle: "$ventas ventas registradas",
+            onTap: () => abrirEstadisticas(TipoMovimiento.ventas),
           );
         },
-        loading: () => const _CartaResumen(
+        loading: () => _CartaResumen(
           icono: Icons.point_of_sale_rounded,
           titulo: "Ventas",
           cargando: true,
+          onTap: () => abrirEstadisticas(TipoMovimiento.ventas),
         ),
-        error: (err, stack) => const _CartaResumen(
+        error: (err, stack) => _CartaResumen(
           icono: Icons.point_of_sale_rounded,
           titulo: "Ventas",
           valor: "—",
           detalle: "No disponible",
+          onTap: () => abrirEstadisticas(TipoMovimiento.ventas),
         ),
       ),
       comprasPorDia.when(
@@ -71,18 +83,21 @@ class Listhome extends ConsumerWidget {
             titulo: "Compras",
             valor: moneda(total),
             detalle: "$compras compras registradas",
+            onTap: () => abrirEstadisticas(TipoMovimiento.compras),
           );
         },
-        loading: () => const _CartaResumen(
+        loading: () => _CartaResumen(
           icono: Icons.add_shopping_cart_rounded,
           titulo: "Compras",
           cargando: true,
+          onTap: () => abrirEstadisticas(TipoMovimiento.compras),
         ),
-        error: (err, stack) => const _CartaResumen(
+        error: (err, stack) => _CartaResumen(
           icono: Icons.add_shopping_cart_rounded,
           titulo: "Compras",
           valor: "—",
           detalle: "No disponible",
+          onTap: () => abrirEstadisticas(TipoMovimiento.compras),
         ),
       ),
     ];
@@ -129,10 +144,12 @@ class _CartaResumen extends StatelessWidget {
   final String valor;
   final String detalle;
   final bool cargando;
+  final VoidCallback onTap;
 
   const _CartaResumen({
     required this.icono,
     required this.titulo,
+    required this.onTap,
     this.valor = "",
     this.detalle = "",
     this.cargando = false,
@@ -143,56 +160,72 @@ class _CartaResumen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
-    return Container(
-      padding: AppPadding.allMd,
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: AppRadius.lgCircular,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icono, size: 20, color: cs.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  titulo,
-                  style: tt.labelLarge?.copyWith(
-                    color: cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+        child: Semantics(
+          button: true,
+          label: 'Abrir estadísticas de $titulo',
+          child: Container(
+            padding: AppPadding.allMd,
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: AppRadius.lgCircular,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icono, size: 20, color: cs.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        style: tt.labelLarge?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          if (cargando) ...[
-            Shimmer.fromColors(
-              baseColor: cs.primaryContainer.withAlpha(80),
-              highlightColor: cs.onPrimary,
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ShimmerLine(width: 90, height: 22),
-                  SizedBox(height: 8),
-                  ShimmerLine(width: 120, height: 12),
+                const Spacer(),
+                if (cargando) ...[
+                  Shimmer.fromColors(
+                    baseColor: cs.primaryContainer.withAlpha(80),
+                    highlightColor: cs.onPrimary,
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerLine(width: 90, height: 22),
+                        SizedBox(height: 8),
+                        ShimmerLine(width: 120, height: 12),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  Text(
+                    valor,
+                    style: tt.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    detalle,
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
                 ],
-              ),
+              ],
             ),
-          ] else ...[
-            Text(
-              valor,
-              style: tt.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              detalle,
-              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
