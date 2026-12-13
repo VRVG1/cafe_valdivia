@@ -31,7 +31,7 @@ import 'package:flutter/material.dart';
 Future<void> showCartItemModifyDialog({
   required BuildContext context,
   required Map<String, dynamic> item,
-  required void Function({required int cantidad, required double precio})
+  required void Function({required double cantidad, required double precio})
   onUpdated,
 }) async {
   final cantidadController = TextEditingController(
@@ -43,12 +43,12 @@ Future<void> showCartItemModifyDialog({
   // Vista previa del subtotal: se recalcula mientras se escribe para que el
   // usuario vea el total que va a guardar antes de aceptar.
   final subtotalPreview = ValueNotifier<double>(
-    ((item['precio'] ?? 0) as double) * (item['cantidad'] as int),
+    ((item['precio'] ?? 0) as double) * (item['cantidad'] as double),
   );
 
   void recalcularSubtotal() {
     final precio = double.tryParse(precioController.text) ?? 0;
-    final cantidad = int.tryParse(cantidadController.text) ?? 0;
+    final cantidad = double.tryParse(cantidadController.text) ?? 0;
     subtotalPreview.value = precio * cantidad;
   }
 
@@ -97,7 +97,7 @@ Future<void> showCartItemModifyDialog({
         ),
         FilledButton(
           onPressed: () {
-            final cantidad = int.tryParse(cantidadController.text);
+            final cantidad = double.tryParse(cantidadController.text);
             final precio = double.tryParse(precioController.text);
             if (cantidad != null &&
                 cantidad > 0 &&

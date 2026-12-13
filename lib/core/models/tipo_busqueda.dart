@@ -11,20 +11,54 @@ enum TipoBusqueda {
   pagado,
 }
 
+/// Estados por los que cicla el filtro de ventas.
+///
+/// [pendientes] corresponde a las ventas que todavía tienen saldo por cobrar.
+enum FiltroVenta { todos, pagados, noPagados, pendientes }
+
+extension FiltroVentaX on FiltroVenta {
+  FiltroVenta get siguiente {
+    return switch (this) {
+      FiltroVenta.todos => FiltroVenta.pagados,
+      FiltroVenta.pagados => FiltroVenta.noPagados,
+      FiltroVenta.noPagados => FiltroVenta.pendientes,
+      FiltroVenta.pendientes => FiltroVenta.todos,
+    };
+  }
+
+  String get label {
+    return switch (this) {
+      FiltroVenta.todos => 'Todos',
+      FiltroVenta.pagados => 'Pagados',
+      FiltroVenta.noPagados => 'No pagados',
+      FiltroVenta.pendientes => 'Pendientes',
+    };
+  }
+}
+
 class FiltroBusqueda {
   final String query;
   final Set<TipoBusqueda> filtrosActivos;
   final DateTime? fechaInicial;
   final DateTime? fechaFinal;
-  final bool? pagado; // null = todos, true = pagados, false = no pagados
+  final FiltroVenta filtroVenta;
 
   const FiltroBusqueda({
     this.query = '',
     this.filtrosActivos = const {TipoBusqueda.nombre},
     this.fechaInicial,
     this.fechaFinal,
-    this.pagado,
+    this.filtroVenta = FiltroVenta.todos,
   });
+
+  /// Compatibilidad con los consumidores que solo distinguen pagado/no pagado.
+  bool? get pagado {
+    return switch (filtroVenta) {
+      FiltroVenta.pagados => true,
+      FiltroVenta.noPagados => false,
+      FiltroVenta.todos || FiltroVenta.pendientes => null,
+    };
+  }
 
   FiltroBusqueda agregarFiltro(TipoBusqueda filtro) {
     final nuevoSet = Set<TipoBusqueda>.from(filtrosActivos)..add(filtro);
@@ -63,19 +97,18 @@ class FiltroBusqueda {
     Set<TipoBusqueda>? filtrosActivos,
     DateTime? fechaInicial,
     DateTime? fechaFinal,
-    bool? pagado,
-    bool clearPagado = false,
+    FiltroVenta? filtroVenta,
   }) {
     return FiltroBusqueda(
       query: query ?? this.query,
       filtrosActivos: filtrosActivos ?? this.filtrosActivos,
       fechaInicial: fechaInicial ?? this.fechaInicial,
       fechaFinal: fechaFinal ?? this.fechaFinal,
-      pagado: clearPagado ? null : (pagado ?? this.pagado),
+      filtroVenta: filtroVenta ?? this.filtroVenta,
     );
   }
 
   @override
   String toString() =>
-      'FiltroBusqueda(query: $query, filtros: $filtrosActivos, fechaInicial: $fechaInicial, fechaFinal: $fechaFinal, pagado: $pagado)';
+      'FiltroBusqueda(query: $query, filtros: $filtrosActivos, fechaInicial: $fechaInicial, fechaFinal: $fechaFinal, filtroVenta: $filtroVenta)';
 }

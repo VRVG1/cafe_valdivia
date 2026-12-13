@@ -147,6 +147,7 @@ class VentaRepository extends BaseRepository<Venta> {
       'fecha': result.first['fecha'],
       'detalles': result.first['detalles_venta'],
       'pagado': result.first['pagado'],
+      'saldo': result.first['saldo'],
       'id_cliente': result.first['id_cliente'],
       'nombre_cliente': result.first['nombre_cliente'],
       'apellido_cliente': result.first['apellido_cliente'],
@@ -164,6 +165,8 @@ class VentaRepository extends BaseRepository<Venta> {
     String? end,
     String? pattern,
     bool? pagado,
+    bool soloPendientes = false,
+    bool incluirPendientesEnNoPagados = false,
     String? orderBy,
     String? where,
     List<dynamic>? whereArgs,
@@ -196,10 +199,20 @@ class VentaRepository extends BaseRepository<Venta> {
       args.addAll([pattern, pattern, pattern]);
     }
 
-    // Filtro por estado de pago
+    // Filtro por estado de pago. En "No pagados" también se incluyen las
+    // ventas con saldo pendiente, aunque su campo `pagado` ya esté marcado.
     if (pagado != null) {
-      conditions.add('pagado = ?');
-      args.add(pagado ? 1 : 0);
+      if (!pagado && incluirPendientesEnNoPagados) {
+        conditions.add('(pagado = 0 OR saldo > 0)');
+      } else {
+        conditions.add('pagado = ?');
+        args.add(pagado ? 1 : 0);
+      }
+    }
+
+    // Ventas que todavía tienen saldo por cobrar.
+    if (soloPendientes) {
+      conditions.add('saldo > 0');
     }
 
     String? finalWhere = conditions.isEmpty ? null : conditions.join(' AND ');
@@ -245,6 +258,7 @@ class VentaRepository extends BaseRepository<Venta> {
         'fecha': rows.first['fecha'],
         'detalles': rows.first['detalles_venta'],
         'pagado': rows.first['pagado'],
+        'saldo': rows.first['saldo'],
         'id_cliente': rows.first['id_cliente'],
         'nombre_cliente': rows.first['nombre_cliente'],
         'apellido_cliente': rows.first['apellido_cliente'],

@@ -49,6 +49,10 @@ class AppDrawer extends ConsumerWidget {
       label: Text("Ventas"),
     ),
     NavigationDrawerDestination(
+      icon: Icon(Icons.account_balance_wallet_rounded),
+      label: Text("Caja"),
+    ),
+    NavigationDrawerDestination(
       icon: Icon(Icons.precision_manufacturing_rounded),
       label: Text("Prod. Órdenes"),
     ),

@@ -3,12 +3,44 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('TipoBusqueda', () {
-    test('debe tener los 9 valores correctos', () {
-      expect(TipoBusqueda.values.length, 9);
+    test('debe tener los 10 valores correctos', () {
+      expect(TipoBusqueda.values.length, 10);
       expect(TipoBusqueda.nombre, TipoBusqueda.nombre);
       expect(TipoBusqueda.email, TipoBusqueda.email);
       expect(TipoBusqueda.telefono, TipoBusqueda.telefono);
       expect(TipoBusqueda.costo, TipoBusqueda.costo);
+    });
+  });
+
+  group('FiltroVenta', () {
+    test('debe ciclar todos -> pagados -> no pagados -> pendientes', () {
+      expect(FiltroVenta.todos.siguiente, FiltroVenta.pagados);
+      expect(FiltroVenta.pagados.siguiente, FiltroVenta.noPagados);
+      expect(FiltroVenta.noPagados.siguiente, FiltroVenta.pendientes);
+      expect(FiltroVenta.pendientes.siguiente, FiltroVenta.todos);
+    });
+
+    test('debe exponer las etiquetas de cada estado', () {
+      expect(FiltroVenta.todos.label, 'Todos');
+      expect(FiltroVenta.pagados.label, 'Pagados');
+      expect(FiltroVenta.noPagados.label, 'No pagados');
+      expect(FiltroVenta.pendientes.label, 'Pendientes');
+    });
+
+    test('mantiene la compatibilidad con el getter pagado', () {
+      expect(
+        const FiltroBusqueda(filtroVenta: FiltroVenta.pagados).pagado,
+        isTrue,
+      );
+      expect(
+        const FiltroBusqueda(filtroVenta: FiltroVenta.noPagados).pagado,
+        isFalse,
+      );
+      expect(
+        const FiltroBusqueda(filtroVenta: FiltroVenta.pendientes).pagado,
+        isNull,
+      );
+      expect(const FiltroBusqueda().pagado, isNull);
     });
   });
 
@@ -18,6 +50,7 @@ void main() {
 
       expect(filtro.query, '');
       expect(filtro.filtrosActivos, {TipoBusqueda.nombre});
+      expect(filtro.filtroVenta, FiltroVenta.todos);
     });
 
     test('debe crearse con valores personalizados', () {

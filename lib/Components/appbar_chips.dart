@@ -87,36 +87,27 @@ class _AppbarChipsState extends ConsumerState<AppbarChips> {
   ) {
     final filtro = ref.watch(filtroBusquedaProvider);
 
-    // UX especial para pagado
+    // UX especial para el estado de la venta.
     if (tipo == TipoBusqueda.pagado) {
-      final pagado = filtro.pagado;
-      String label = "Pagado";
-      if (pagado == true) {
-        label = "Pagados";
-      } else if (pagado == false) {
-        label = "No pagados";
-      } else {
-        label = "Pagado";
-      }
-      final isActive = pagado != null || filtro.tieneFiltro(tipo);
+      final filtroVenta = filtro.filtroVenta;
+      final isActive =
+          filtroVenta != FiltroVenta.todos || filtro.tieneFiltro(tipo);
 
       return Padding(
         padding: const EdgeInsets.only(right: 8.0),
         child: FilterChip(
-          label: Text(label),
+          label: Text(filtroVenta.label),
           selected: isActive,
           onSelected: (_) {
-            ref.read(filtroBusquedaProvider.notifier).togglePagado();
             final notifier = ref.read(filtroBusquedaProvider.notifier);
+            notifier.togglePagado();
             final updated = ref.read(filtroBusquedaProvider);
-            if (updated.pagado == null) {
+            if (updated.filtroVenta == FiltroVenta.todos) {
               if (updated.tieneFiltro(TipoBusqueda.pagado)) {
                 notifier.removerFiltro(TipoBusqueda.pagado);
               }
-            } else {
-              if (!updated.tieneFiltro(TipoBusqueda.pagado)) {
-                notifier.agregarFiltro(TipoBusqueda.pagado);
-              }
+            } else if (!updated.tieneFiltro(TipoBusqueda.pagado)) {
+              notifier.agregarFiltro(TipoBusqueda.pagado);
             }
           },
           selectedColor: colorScheme.primaryContainer,

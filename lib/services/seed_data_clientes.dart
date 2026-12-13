@@ -13,6 +13,17 @@ List<Map<String, dynamic>> clientesIniciales() {
   return [for (final fila in _filasClientesCsv) _construirCliente(fila)];
 }
 
+/// Índice de cada nombre completo original dentro de [clientesIniciales].
+///
+/// Las ventas iniciales usan el nombre completo tal como aparece en los CSV;
+/// este mapa permite traducirlo al ID generado al insertar el cliente.
+Map<String, int> clientesIndicePorNombreCompleto() {
+  return {
+    for (var i = 0; i < _filasClientesCsv.length; i++)
+      _filasClientesCsv[i].nombreCompleto.trim(): i,
+  };
+}
+
 Map<String, dynamic> _construirCliente(_FilaClienteCsv fila) {
   final partes = fila.nombreCompleto.trim().split(RegExp(r'\s+'));
   final nombre = _titulo(partes.first);
@@ -186,6 +197,7 @@ const List<_FilaClienteCsv> _filasClientesCsv = [
   _FilaClienteCsv('Alonso', 'Autlan', '3330000027', 'alonso@email.com'),
   _FilaClienteCsv('Pedro', 'Ciudad guzman', '3330000028', 'pedro@email.com'),
   _FilaClienteCsv('Paco', 'Amacueca', '3330000029', 'paco@email.com'),
+  _FilaClienteCsv('Diana rey', '???', '3330000030', 'diana.rey@email.com'),
   _FilaClienteCsv(
     'Victor Valdivia',
     'Amacueca',

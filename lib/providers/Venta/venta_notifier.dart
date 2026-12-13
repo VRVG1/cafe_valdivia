@@ -124,7 +124,8 @@ Future<List<Map<String, dynamic>>> ventasfiltrados(Ref ref) async {
   final String query = filtro.getQuery();
   final bool tieneFecha = filtro.tieneFiltro(TipoBusqueda.fecha);
   final bool tienePagado =
-      filtro.tieneFiltro(TipoBusqueda.pagado) || filtro.pagado != null;
+      filtro.tieneFiltro(TipoBusqueda.pagado) ||
+      filtro.filtroVenta != FiltroVenta.todos;
   final bool tieneQuery = query.trim().isNotEmpty;
   final String? pattern = tieneQuery ? "%$query%" : null;
 
@@ -146,6 +147,9 @@ Future<List<Map<String, dynamic>>> ventasfiltrados(Ref ref) async {
         end: end,
         pattern: pattern,
         pagado: filtro.pagado,
+        soloPendientes: filtro.filtroVenta == FiltroVenta.pendientes,
+        incluirPendientesEnNoPagados:
+            filtro.filtroVenta == FiltroVenta.noPagados,
       )
       .catchError((error) {
         appLogger.e(error);

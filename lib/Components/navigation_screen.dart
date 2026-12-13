@@ -1,4 +1,5 @@
 import 'package:cafe_valdivia/Components/app_navigation.dart';
+import 'package:cafe_valdivia/Pages/Caja/caja_page.dart';
 import 'package:cafe_valdivia/Pages/Clientes/cliente_lista.dart';
 import 'package:cafe_valdivia/Pages/Compras/compra_list_page.dart';
 import 'package:cafe_valdivia/Pages/Home/home.dart';
@@ -34,6 +35,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     ProductoListaPage(),
     RecetaListaPage(),
     VentaListaPage(),
+    CajaPage(),
     OrdenProduccionListaPage(),
   ];
 

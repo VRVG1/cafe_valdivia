@@ -67,10 +67,15 @@ class VentaListaPage extends ConsumerWidget {
               );
             },
             leadingBuilder: (Map<String, dynamic> venta) {
-              final pagado = venta['venta']?['pagado'];
+              final info = venta['venta'] ?? venta;
+              final bool esPagada = info['pagado'] == 1;
+              final bool tieneSaldoPendiente = _aDouble(info['saldo']) > 0;
               return Icon(
                 Icons.point_of_sale_rounded,
-                color: pagado == 1 ? cs.tertiary : cs.error,
+                // Las ventas con saldo pendiente también se muestran en rojo.
+                color: esPagada && !tieneSaldoPendiente
+                    ? cs.tertiary
+                    : cs.error,
               );
             },
             titleBuilder: (Map<String, dynamic> venta) {
@@ -118,4 +123,9 @@ class VentaListaPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+double _aDouble(dynamic valor) {
+  if (valor is num) return valor.toDouble();
+  return double.tryParse(valor?.toString() ?? '') ?? 0;
 }

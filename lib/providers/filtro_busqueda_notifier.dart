@@ -42,23 +42,13 @@ class FiltroBusquedaNotifier extends _$FiltroBusquedaNotifier {
     state = state.removerFiltro(filtro);
   }
 
-  /// Cicla el filtro de pagado: null -> true (pagados) -> false (no pagados) -> null
+  /// Cicla el filtro de ventas: todos -> pagados -> no pagados -> pendientes.
   void togglePagado() {
-    if (state.pagado == null) {
-      state = state.copyWith(pagado: true); // solo pagados
-    } else if (state.pagado == true) {
-      state = state.copyWith(pagado: false); // solo no pagados
-    } else {
-      state = state.copyWith(clearPagado: true); // todos
-    }
+    state = state.copyWith(filtroVenta: state.filtroVenta.siguiente);
   }
 
-  void setPagado(bool? value) {
-    if (value == null) {
-      state = state.copyWith(clearPagado: true);
-    } else {
-      state = state.copyWith(pagado: value);
-    }
+  void setFiltroVenta(FiltroVenta filtroVenta) {
+    state = state.copyWith(filtroVenta: filtroVenta);
   }
 
   void limpiar() {

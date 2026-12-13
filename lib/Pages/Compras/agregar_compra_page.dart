@@ -262,7 +262,7 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
           idCompra:
               0, //TODO: Arreglar el objecto DetalleCompra para que este atributo pueda ser nulo, ya que se le asigna al momento de la transaccion en el repositoy compra_repository.dart
           idArticulo: elemento['articulo'].id,
-          cantidad: ((elemento['cantidad'] as int?) ?? 0).toDouble(),
+          cantidad: ((elemento['cantidad'] as double?) ?? 0).toDouble(),
           precioUnitarioCompra:
               (elemento['precio'] as double?) ??
               elemento['articulo'].costoUnitario,
@@ -482,7 +482,10 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
           return sum + ((item['precio'] ?? 0) * (item['cantidad'] ?? 0));
         });
 
-        final double totalProductos = carritoDeCompras.fold<double>(0, (sum, item) {
+        final double totalProductos = carritoDeCompras.fold<double>(0, (
+          sum,
+          item,
+        ) {
           return sum + (item['cantidad'] as double? ?? 0);
         });
         return Container(
@@ -588,10 +591,10 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
             secondaryBackgroundIcon: Icons.remove_rounded,
             onDeleteDismissed: (value) async {
               setState(() {
-                if ((value['cantidad'] as int) - 1 < 1) {
+                if ((value['cantidad'] as double) - 1 < 1) {
                   carritoDeCompras.remove(value);
                 } else {
-                  value['cantidad'] = (value['cantidad'] as int) - 1;
+                  value['cantidad'] = (value['cantidad'] as double) - 1;
                 }
               });
               return false;
@@ -599,7 +602,7 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
             primaryBackgroundIcon: Icons.add_rounded,
             onEditDismissed: (value) async {
               setState(() {
-                value['cantidad'] = (value['cantidad'] as int) + 1;
+                value['cantidad'] = (value['cantidad'] as double) + 1;
               });
               return false;
             },

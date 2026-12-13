@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   /// Versión actual del esquema. Se usa también al validar/importar copias.
-  static const int schemaVersion = 14;
+  static const int schemaVersion = 17;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -126,6 +126,59 @@ class DatabaseHelper {
       await _recreateViews(db);
       await _backfillAbonosVenta(db);
     }
+
+    // El saldo de la venta se expone en la vista detallada para poder filtrar
+    // y pintar las ventas pendientes en la lista.
+    if (oldversion < 15) {
+      await _recreateViews(db);
+    }
+
+    // Caja: conteo de efectivo por denominación, cuentas digitales y cierres
+    // guardados por día.
+    if (oldversion < 16) {
+      await _createCajaTables(db);
+    }
+
+    // Caja: fondo inicial, bloqueo de cierres y movimientos de efectivo.
+    if (oldversion < 17) {
+      await _actualizarCajaV17(db);
+    }
+  }
+
+  /// Agrega los campos y la tabla incorporados en la versión 17 de la caja.
+  ///
+  /// Se comprueba cada columna porque una base anterior a la versión 16 pudo
+  /// crear la tabla ya con el esquema nuevo al ejecutar [_createCajaTables].
+  Future<void> _actualizarCajaV17(Database db) async {
+    await _agregarColumnaSiFalta(
+      db,
+      'Caja',
+      'fondo_inicial',
+      'REAL NOT NULL DEFAULT 0',
+    );
+    await _agregarColumnaSiFalta(
+      db,
+      'Caja',
+      'bloqueada',
+      'INTEGER NOT NULL DEFAULT 0',
+    );
+    await _createCajaMovimientoTable(db);
+
+    // Los cierres que ya existían se consideran guardados y bloqueados.
+    await db.execute('UPDATE Caja SET bloqueada = 1 WHERE activo = 1');
+  }
+
+  Future<void> _agregarColumnaSiFalta(
+    Database db,
+    String tabla,
+    String columna,
+    String definicion,
+  ) async {
+    final columnas = await db.rawQuery('PRAGMA table_info($tabla)');
+    final existe = columnas.any((fila) => fila['name'] == columna);
+    if (!existe) {
+      await db.execute('ALTER TABLE $tabla ADD COLUMN $columna $definicion');
+    }
   }
 
   Future<void> _createAbonoVentaTable(Database db) async {
@@ -144,6 +197,113 @@ class DatabaseHelper {
     ''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_abono_venta ON Abono_Venta(id_venta, fecha)',
+    );
+  }
+
+  /// Tablas del módulo de caja.
+  ///
+  /// - `Cuenta_Digital`: catálogo de bancos, tarjetas y billeteras.
+  /// - `Caja`: cierre guardado de un día (un registro por fecha).
+  /// - `Caja_Denominacion`: conteo de billetes y monedas del cierre.
+  /// - `Caja_Cuenta`: saldo que tenía cada cuenta digital al cerrar.
+  ///
+  /// Los saldos de las cuentas se guardan por cierre para que editar el saldo
+  /// actual de una cuenta no altere los cierres históricos.
+  Future<void> _createCajaTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Cuenta_Digital (
+        id_cuenta INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL CHECK(nombre != ''),
+        tipo TEXT NOT NULL DEFAULT 'banco'
+          CHECK(tipo IN ('banco', 'tarjeta', 'billetera', 'otro')),
+        activo INTEGER DEFAULT 1,
+        deleted_at TIMESTAMP DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Caja (
+        id_caja INTEGER PRIMARY KEY AUTOINCREMENT,
+        fecha TEXT NOT NULL UNIQUE,
+        total_ventas REAL NOT NULL DEFAULT 0,
+        total_abonos REAL NOT NULL DEFAULT 0,
+        total_efectivo REAL NOT NULL DEFAULT 0,
+        total_digital REAL NOT NULL DEFAULT 0,
+        diferencia REAL NOT NULL DEFAULT 0,
+        fondo_inicial REAL NOT NULL DEFAULT 0,
+        base_validacion TEXT NOT NULL DEFAULT 'ventas'
+          CHECK(base_validacion IN ('ventas', 'cobros')),
+        bloqueada INTEGER NOT NULL DEFAULT 0,
+        notas TEXT,
+        activo INTEGER DEFAULT 1,
+        deleted_at TIMESTAMP DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Caja_Denominacion (
+        id_caja_denominacion INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_caja INTEGER NOT NULL,
+        denominacion INTEGER NOT NULL,
+        cantidad INTEGER NOT NULL DEFAULT 0 CHECK(cantidad >= 0),
+        activo INTEGER DEFAULT 1,
+        deleted_at TIMESTAMP DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT NULL,
+        FOREIGN KEY (id_caja) REFERENCES Caja (id_caja) ON DELETE CASCADE,
+        UNIQUE(id_caja, denominacion)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Caja_Cuenta (
+        id_caja_cuenta INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_caja INTEGER NOT NULL,
+        id_cuenta INTEGER NOT NULL,
+        saldo REAL NOT NULL DEFAULT 0,
+        activo INTEGER DEFAULT 1,
+        deleted_at TIMESTAMP DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT NULL,
+        FOREIGN KEY (id_caja) REFERENCES Caja (id_caja) ON DELETE CASCADE,
+        FOREIGN KEY (id_cuenta) REFERENCES Cuenta_Digital (id_cuenta)
+          ON DELETE RESTRICT,
+        UNIQUE(id_caja, id_cuenta)
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_caja_fecha ON Caja(fecha)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_caja_denominacion_caja '
+      'ON Caja_Denominacion(id_caja)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_caja_cuenta_caja ON Caja_Cuenta(id_caja)',
+    );
+    await _createCajaMovimientoTable(db);
+  }
+
+  /// Movimientos de efectivo (ingresos, retiros y gastos) de un cierre.
+  Future<void> _createCajaMovimientoTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS Caja_Movimiento (
+        id_movimiento INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_caja INTEGER NOT NULL,
+        tipo TEXT NOT NULL
+          CHECK(tipo IN ('ingreso', 'retiro', 'gasto')),
+        monto REAL NOT NULL CHECK(monto > 0),
+        nota TEXT,
+        activo INTEGER DEFAULT 1,
+        deleted_at TIMESTAMP DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT NULL,
+        FOREIGN KEY (id_caja) REFERENCES Caja (id_caja) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_caja_movimiento_caja '
+      'ON Caja_Movimiento(id_caja)',
     );
   }
 
@@ -421,6 +581,7 @@ class DatabaseHelper {
     v.fecha,
     v.detalles AS detalles_venta,
     v.pagado,
+    IFNULL(s.saldo, 0) AS saldo,
     v.id_cliente,
     cl.nombre AS nombre_cliente,
     cl.apellido AS apellido_cliente,
@@ -434,6 +595,7 @@ class DatabaseHelper {
   JOIN Cliente cl ON v.id_cliente = cl.id_cliente
   JOIN Detalle_Venta dv ON v.id_venta = dv.id_venta
   JOIN Articulo a ON dv.id_articulo = a.id_articulo
+  LEFT JOIN v_ventas_saldo s ON s.id_venta = v.id_venta
   WHERE v.activo = 1 AND cl.activo = 1 AND dv.activo = 1 AND a.activo = 1
 ''');
 
@@ -931,6 +1093,7 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
 ''');
 
     await _createAbonoVentaTable(db);
+    await _createCajaTables(db);
 
     //RECETA
 
