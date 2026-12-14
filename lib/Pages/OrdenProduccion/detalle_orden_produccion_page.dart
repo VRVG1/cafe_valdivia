@@ -9,6 +9,7 @@ import 'package:cafe_valdivia/Components/transaction_header_card.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/OrdenProduccion/orden_produccion_notifier.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,7 +56,12 @@ class DetalleOrdenProduccionPage extends ConsumerWidget {
           onRefresh: () async =>
               ref.invalidate(ordenProduccionDetalladaProvider(id)),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: AppLayout.centeredPadding(
+              context,
+              maxWidth: AppLayout.detailMaxWidth,
+              vertical: 16,
+              horizontal: 16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

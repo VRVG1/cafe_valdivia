@@ -4,6 +4,7 @@ import 'package:cafe_valdivia/core/models/caja.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -31,7 +32,12 @@ class HistorialCajaPage extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(historialCajaProvider),
             child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: AppLayout.centeredPadding(
+                context,
+                maxWidth: AppLayout.detailMaxWidth,
+                vertical: 16,
+                horizontal: 16,
+              ),
               itemCount: cierres.length,
               separatorBuilder: (context, index) => const SizedBox(height: 8),
               itemBuilder: (context, index) {

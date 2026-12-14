@@ -1,3 +1,4 @@
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
@@ -160,9 +161,14 @@ class _AppbarChipsState extends ConsumerState<AppbarChips> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final tt = theme.textTheme;
+    final formFactor = AppLayout.of(context);
+    final bool compacto = formFactor.isCompact;
 
     const double iconWidth = kToolbarHeight;
-    final double leadingWidth = (widget.backOption || widget.showDrawer)
+    // En tableta y escritorio la navegación siempre está visible, así que la
+    // hamburguesa del drawer no debe aparecer.
+    final bool mostrarMenu = widget.showDrawer && compacto;
+    final double leadingWidth = (widget.backOption || mostrarMenu)
         ? iconWidth
         : 0;
     final double actionsWidth = widget.actions.length * iconWidth;
@@ -181,7 +187,7 @@ class _AppbarChipsState extends ConsumerState<AppbarChips> {
               },
               icon: Icon(Icons.arrow_back_rounded),
             )
-          : widget.showDrawer
+          : mostrarMenu
           ? IconButton(
               tooltip: "Abrir menú",
               onPressed: () {
@@ -192,53 +198,81 @@ class _AppbarChipsState extends ConsumerState<AppbarChips> {
           : null,
 
       flexibleSpace: LayoutBuilder(
-        builder: (context, _) {
+        builder: (context, constraints) {
+          // La barra de búsqueda mantiene un ancho legible en escritorio y
+          // ocupa el espacio disponible en teléfonos, descontando los iconos
+          // laterales para que quede centrada.
+          final double anchoDisponible =
+              constraints.maxWidth - leadingWidth - actionsWidth;
+          final double anchoBusqueda = compacto
+              ? (anchoDisponible - 24).clamp(140.0, anchoDisponible).toDouble()
+              : (constraints.maxWidth > 760
+                    ? 560.0
+                    : constraints.maxWidth * 0.7);
+
           return Column(
             children: [
               SizedBox(height: 52),
               Row(
                 children: [
                   SizedBox(width: leadingWidth),
+                  if (!compacto)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, right: 16),
+                      child: SizedBox(
+                        width: 190,
+                        child: Text(
+                          widget.titulo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
                   Expanded(
-                    child: FractionallySizedBox(
-                      widthFactor: 0.8,
-                      child: TextField(
-                        onChanged: (value) {
-                          ref
-                              .read(filtroBusquedaProvider.notifier)
-                              .actualizarQuery(value);
-                        },
-                        textAlign: TextAlign.center,
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: BorderSide.none,
-                            borderRadius: AppRadius.xlCircular,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: AppRadius.xlCircular,
-                            borderSide: BorderSide(
-                              color: colorScheme.primary,
-                              width: 2,
+                    child: Center(
+                      child: SizedBox(
+                        width: anchoBusqueda,
+                        child: TextField(
+                          onChanged: (value) {
+                            ref
+                                .read(filtroBusquedaProvider.notifier)
+                                .actualizarQuery(value);
+                          },
+                          textAlign: TextAlign.center,
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide.none,
+                              borderRadius: AppRadius.xlCircular,
                             ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: AppRadius.xlCircular,
+                              borderSide: BorderSide(
+                                color: colorScheme.primary,
+                                width: 2,
+                              ),
+                            ),
+                            filled: true,
+                            fillColor: colorScheme.secondaryContainer
+                                .withValues(alpha: 0.4),
+                            labelText: widget.labelText,
+                            labelStyle: tt.bodyLarge?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            floatingLabelBehavior: FloatingLabelBehavior.never,
                           ),
-                          filled: true,
-                          fillColor: colorScheme.secondaryContainer.withValues(
-                            alpha: 0.4,
-                          ),
-                          labelText: widget.labelText,
-                          labelStyle: tt.bodyLarge?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                          style: tt.bodyLarge?.copyWith(
+                            color: colorScheme.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
-                          floatingLabelBehavior: FloatingLabelBehavior.never,
+                          textAlignVertical: TextAlignVertical.center,
+                          cursorColor: colorScheme.primary,
                         ),
-                        style: tt.bodyLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        textAlignVertical: TextAlignVertical.center,
-                        cursorColor: colorScheme.primary,
                       ),
                     ),
                   ),
@@ -255,6 +289,7 @@ class _AppbarChipsState extends ConsumerState<AppbarChips> {
                     ...widget.extraFilters.map(
                       (tipo) => _buildFilterChip(ref, tipo, colorScheme),
                     ),
+                    const SizedBox(width: 16),
                   ],
                 ),
               ),

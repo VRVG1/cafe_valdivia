@@ -12,6 +12,7 @@ import 'package:cafe_valdivia/core/utils/detalle_utils.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -69,7 +70,12 @@ class DetalleCompraPage extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(compraDetalladaProvider(id)),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: AppLayout.centeredPadding(
+                context,
+                maxWidth: AppLayout.detailMaxWidth,
+                vertical: 0,
+                horizontal: 16,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

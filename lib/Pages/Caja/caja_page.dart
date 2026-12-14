@@ -10,6 +10,7 @@ import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -622,6 +623,17 @@ class _CajaPageState extends ConsumerState<CajaPage> {
 
     return Scaffold(
       appBar: AppBar(
+        // En teléfonos el drawer es modal y necesita un botón visible; en
+        // pantallas grandes la navegación ya está en la barra lateral.
+        leading: AppLayout.isCompact(context)
+            ? Builder(
+                builder: (context) => IconButton(
+                  tooltip: 'Abrir menú',
+                  icon: const Icon(Icons.menu_rounded),
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                ),
+              )
+            : null,
         title: const Text('Caja'),
         actions: [
           IconButton(
@@ -641,230 +653,234 @@ class _CajaPageState extends ConsumerState<CajaPage> {
           const OptionsMenuButton(),
         ],
       ),
-      drawer: const AppDrawer(),
-      body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? ErrorView(
-              message: 'No se pudo cargar la caja',
-              description: _error,
-              onRetry: _cargar,
-            )
-          : RefreshIndicator(
-              onRefresh: _cargar,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-                children: [
-                  _CabeceraFecha(
-                    fecha: _fecha,
-                    tieneCierre: _esperadoGuardado != null,
-                    bloqueada: _bloqueada,
-                    onAnterior: () =>
-                        _cambiarFecha(_fecha.subtract(const Duration(days: 1))),
-                    onSiguiente: () =>
-                        _cambiarFecha(_fecha.add(const Duration(days: 1))),
-                    onElegir: _elegirFecha,
-                    onHoy: () => _cambiarFecha(DateTime.now()),
-                  ),
-                  if (_bloqueada) ...[
-                    const SizedBox(height: 12),
-                    _AvisoCierreBloqueado(onDesbloquear: _desbloquear),
-                  ],
-                  const SizedBox(height: 16),
-                  _ResumenVentas(resumen: _resumen),
-                  const SizedBox(height: 20),
-                  const _TituloSeccion(
-                    icon: Icons.savings_rounded,
-                    titulo: 'Fondo de caja',
-                    subtitulo:
-                        'Efectivo con el que abriste el día, antes de vender.',
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                      borderRadius: AppRadius.lgCircular,
-                    ),
-                    child: TextField(
-                      key: const Key('caja_fondo_inicial'),
-                      controller: _fondoCtrl,
-                      readOnly: _soloLectura,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+      drawer: appDrawerFor(context),
+      body: ResponsivePageBody(
+        maxWidth: 1000,
+        child: _cargando
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? ErrorView(
+                message: 'No se pudo cargar la caja',
+                description: _error,
+                onRetry: _cargar,
+              )
+            : RefreshIndicator(
+                onRefresh: _cargar,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                  children: [
+                    _CabeceraFecha(
+                      fecha: _fecha,
+                      tieneCierre: _esperadoGuardado != null,
+                      bloqueada: _bloqueada,
+                      onAnterior: () => _cambiarFecha(
+                        _fecha.subtract(const Duration(days: 1)),
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*[.,]?\d{0,2}'),
+                      onSiguiente: () =>
+                          _cambiarFecha(_fecha.add(const Duration(days: 1))),
+                      onElegir: _elegirFecha,
+                      onHoy: () => _cambiarFecha(DateTime.now()),
+                    ),
+                    if (_bloqueada) ...[
+                      const SizedBox(height: 12),
+                      _AvisoCierreBloqueado(onDesbloquear: _desbloquear),
+                    ],
+                    const SizedBox(height: 16),
+                    _ResumenVentas(resumen: _resumen),
+                    const SizedBox(height: 20),
+                    const _TituloSeccion(
+                      icon: Icons.savings_rounded,
+                      titulo: 'Fondo de caja',
+                      subtitulo:
+                          'Efectivo con el que abriste el día, antes de vender.',
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: AppRadius.lgCircular,
+                      ),
+                      child: TextField(
+                        key: const Key('caja_fondo_inicial'),
+                        controller: _fondoCtrl,
+                        readOnly: _soloLectura,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d*[.,]?\d{0,2}'),
+                          ),
+                        ],
+                        textAlign: TextAlign.right,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          labelText: 'Fondo inicial',
+                          prefixText: '${AppMoneda.simbolo} ',
+                          hintText: '0',
+                          helperText: _soloLectura
+                              ? 'Cierre bloqueado'
+                              : 'Déjalo en 0 si empiezas la caja sin efectivo.',
+                          border: OutlineInputBorder(
+                            borderRadius: AppRadius.smCircular,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    _TituloSeccion(
+                      icon: Icons.payments_rounded,
+                      titulo: 'Efectivo',
+                      subtitulo: 'Cuenta los billetes y monedas que tienes.',
+                      accion: TextButton.icon(
+                        onPressed: _soloLectura ? null : _limpiarConteo,
+                        icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                        label: const Text('Limpiar'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _TablaDenominaciones(
+                      total: _totalEfectivo,
+                      cantidadCtrl: _cantidadCtrl,
+                      cantidad: _cantidad,
+                      soloLectura: _soloLectura,
+                      onAjustar: _ajustarCantidad,
+                      onCambio: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 20),
+                    _TituloSeccion(
+                      icon: Icons.swap_vert_rounded,
+                      titulo: 'Movimientos de efectivo',
+                      subtitulo:
+                          'Retiros, gastos o ingresos que no son ventas ni abonos.',
+                      accion: TextButton.icon(
+                        onPressed: _soloLectura ? null : _agregarMovimiento,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Agregar'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_movimientos.isEmpty)
+                      _MovimientosVacios(soloLectura: _soloLectura)
+                    else
+                      for (var i = 0; i < _movimientos.length; i++) ...[
+                        _MovimientoCard(
+                          movimiento: _movimientos[i],
+                          onEliminar: _soloLectura
+                              ? null
+                              : () => _eliminarMovimiento(i),
+                        ),
+                        const SizedBox(height: 8),
                       ],
-                      textAlign: TextAlign.right,
-                      onChanged: (_) => setState(() {}),
+                    const SizedBox(height: 20),
+                    _TituloSeccion(
+                      icon: Icons.account_balance_rounded,
+                      titulo: 'Cuentas digitales',
+                      subtitulo:
+                          'Bancos, tarjetas y billeteras con su saldo del día.',
+                      accion: TextButton.icon(
+                        onPressed: _soloLectura ? null : _agregarCuenta,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Agregar'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_cuentas.isEmpty)
+                      _CuentasVacias(
+                        soloLectura: _soloLectura,
+                        onAgregar: _agregarCuenta,
+                      )
+                    else
+                      for (final cuenta in _cuentas) ...[
+                        _CuentaDigitalCard(
+                          cuenta: cuenta,
+                          controller: _montoCtrl[cuenta.id],
+                          soloLectura: _soloLectura,
+                          onChanged: (_) => setState(() {}),
+                          onEditar: () => _editarCuenta(cuenta),
+                          onEliminar: () => _eliminarCuenta(cuenta),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    const SizedBox(height: 12),
+                    _ValidadorCaja(
+                      resumen: _resumen,
+                      base: _base,
+                      soloLectura: _soloLectura,
+                      onBaseChanged: (base) => setState(() => _base = base),
+                      esperado: _esperado,
+                      fondoInicial: _parseMonto(_fondoCtrl.text),
+                      totalIngresos: _totalIngresos,
+                      totalRetiros: _totalRetiros,
+                      totalGastos: _totalGastos,
+                      totalEfectivo: _totalEfectivo,
+                      totalDigital: _totalDigital,
+                      totalContado: _totalContado,
+                      esperadoGuardado: _esperadoGuardado,
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _notasCtrl,
+                      readOnly: _soloLectura,
+                      minLines: 2,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        isDense: true,
-                        labelText: 'Fondo inicial',
-                        prefixText: '${AppMoneda.simbolo} ',
-                        hintText: '0',
-                        helperText: _soloLectura
-                            ? 'Cierre bloqueado'
-                            : 'Déjalo en 0 si empiezas la caja sin efectivo.',
+                        labelText: 'Notas del cierre (opcional)',
+                        hintText:
+                            'Ej: retiro de efectivo, faltante por vuelto...',
                         border: OutlineInputBorder(
                           borderRadius: AppRadius.smCircular,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  _TituloSeccion(
-                    icon: Icons.payments_rounded,
-                    titulo: 'Efectivo',
-                    subtitulo: 'Cuenta los billetes y monedas que tienes.',
-                    accion: TextButton.icon(
-                      onPressed: _soloLectura ? null : _limpiarConteo,
-                      icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                      label: const Text('Limpiar'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _TablaDenominaciones(
-                    total: _totalEfectivo,
-                    cantidadCtrl: _cantidadCtrl,
-                    cantidad: _cantidad,
-                    soloLectura: _soloLectura,
-                    onAjustar: _ajustarCantidad,
-                    onCambio: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 20),
-                  _TituloSeccion(
-                    icon: Icons.swap_vert_rounded,
-                    titulo: 'Movimientos de efectivo',
-                    subtitulo:
-                        'Retiros, gastos o ingresos que no son ventas ni abonos.',
-                    accion: TextButton.icon(
-                      onPressed: _soloLectura ? null : _agregarMovimiento,
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Agregar'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_movimientos.isEmpty)
-                    _MovimientosVacios(soloLectura: _soloLectura)
-                  else
-                    for (var i = 0; i < _movimientos.length; i++) ...[
-                      _MovimientoCard(
-                        movimiento: _movimientos[i],
-                        onEliminar: _soloLectura
-                            ? null
-                            : () => _eliminarMovimiento(i),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                  const SizedBox(height: 20),
-                  _TituloSeccion(
-                    icon: Icons.account_balance_rounded,
-                    titulo: 'Cuentas digitales',
-                    subtitulo:
-                        'Bancos, tarjetas y billeteras con su saldo del día.',
-                    accion: TextButton.icon(
-                      onPressed: _soloLectura ? null : _agregarCuenta,
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Agregar'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_cuentas.isEmpty)
-                    _CuentasVacias(
-                      soloLectura: _soloLectura,
-                      onAgregar: _agregarCuenta,
-                    )
-                  else
-                    for (final cuenta in _cuentas) ...[
-                      _CuentaDigitalCard(
-                        cuenta: cuenta,
-                        controller: _montoCtrl[cuenta.id],
-                        soloLectura: _soloLectura,
-                        onChanged: (_) => setState(() {}),
-                        onEditar: () => _editarCuenta(cuenta),
-                        onEliminar: () => _eliminarCuenta(cuenta),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                  const SizedBox(height: 12),
-                  _ValidadorCaja(
-                    resumen: _resumen,
-                    base: _base,
-                    soloLectura: _soloLectura,
-                    onBaseChanged: (base) => setState(() => _base = base),
-                    esperado: _esperado,
-                    fondoInicial: _parseMonto(_fondoCtrl.text),
-                    totalIngresos: _totalIngresos,
-                    totalRetiros: _totalRetiros,
-                    totalGastos: _totalGastos,
-                    totalEfectivo: _totalEfectivo,
-                    totalDigital: _totalDigital,
-                    totalContado: _totalContado,
-                    esperadoGuardado: _esperadoGuardado,
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _notasCtrl,
-                    readOnly: _soloLectura,
-                    minLines: 2,
-                    maxLines: 4,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: 'Notas del cierre (opcional)',
-                      hintText:
-                          'Ej: retiro de efectivo, faltante por vuelto...',
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadius.smCircular,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (_bloqueada)
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton.tonalIcon(
-                        onPressed: _desbloquear,
-                        icon: const Icon(Icons.lock_open_rounded),
-                        label: const Text('Desbloquear para editar'),
-                      ),
-                    )
-                  else
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        onPressed: _guardando ? null : _guardar,
-                        icon: _guardando
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: cs.onPrimary,
-                                ),
-                              )
-                            : const Icon(Icons.save_rounded),
-                        label: Text(
-                          _guardando
-                              ? 'Guardando...'
-                              : 'Guardar cierre de caja',
+                    const SizedBox(height: 16),
+                    if (_bloqueada)
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton.tonalIcon(
+                          onPressed: _desbloquear,
+                          icon: const Icon(Icons.lock_open_rounded),
+                          label: const Text('Desbloquear para editar'),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton.icon(
+                          onPressed: _guardando ? null : _guardar,
+                          icon: _guardando
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: cs.onPrimary,
+                                  ),
+                                )
+                              : const Icon(Icons.save_rounded),
+                          label: Text(
+                            _guardando
+                                ? 'Guardando...'
+                                : 'Guardar cierre de caja',
+                          ),
                         ),
                       ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'El esperado incluye la base seleccionada, el fondo de caja '
+                      'y los movimientos de efectivo.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'El esperado incluye la base seleccionada, el fondo de caja '
-                    'y los movimientos de efectivo.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }
@@ -1304,71 +1320,88 @@ class _FilaDenominacion extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 84,
-            child: Text(
-              moneda(denominacion),
-              style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _BotonContador(
-                  icon: Icons.remove_rounded,
-                  tooltip: 'Quitar $denominacion',
-                  onPressed: !soloLectura && cantidad > 0
-                      ? () => onAjustar(-1)
-                      : null,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // En teléfonos angostos se reducen las columnas fijas para que los
+          // botones y el campo de cantidad quepan sin desbordarse.
+          final bool compacto = constraints.maxWidth < 350;
+          final double anchoMonto = compacto ? 64 : 84;
+          final double anchoCampo = compacto ? 56 : 80;
+          final double separacion = compacto ? 4 : 8;
+
+          return Row(
+            children: [
+              SizedBox(
+                width: anchoMonto,
+                child: Text(
+                  moneda(denominacion),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                SizedBox(width: 8),
-                SizedBox(
-                  width: 80,
-                  child: TextField(
-                    key: Key('caja_cantidad_$denominacion'),
-                    controller: controller,
-                    readOnly: soloLectura,
-                    textAlign: TextAlign.center,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: onChanged,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 9,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadius.mdCircular,
+              ),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _BotonContador(
+                      icon: Icons.remove_rounded,
+                      tooltip: 'Quitar $denominacion',
+                      onPressed: !soloLectura && cantidad > 0
+                          ? () => onAjustar(-1)
+                          : null,
+                    ),
+                    SizedBox(width: separacion),
+                    SizedBox(
+                      width: anchoCampo,
+                      child: TextField(
+                        key: Key('caja_cantidad_$denominacion'),
+                        controller: controller,
+                        readOnly: soloLectura,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: onChanged,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 9,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: AppRadius.mdCircular,
+                          ),
+                        ),
                       ),
                     ),
+                    SizedBox(width: separacion),
+                    _BotonContador(
+                      icon: Icons.add_rounded,
+                      tooltip: 'Agregar $denominacion',
+                      onPressed: soloLectura ? null : () => onAjustar(1),
+                      destacado: true,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: anchoMonto,
+                child: Text(
+                  moneda(subtotal),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: tt.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: subtotal > 0 ? cs.onSurface : cs.onSurfaceVariant,
                   ),
                 ),
-                SizedBox(width: 8),
-                _BotonContador(
-                  icon: Icons.add_rounded,
-                  tooltip: 'Agregar $denominacion',
-                  onPressed: soloLectura ? null : () => onAjustar(1),
-                  destacado: true,
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: 84,
-            child: Text(
-              moneda(subtotal),
-              textAlign: TextAlign.right,
-              style: tt.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: subtotal > 0 ? cs.onSurface : cs.onSurfaceVariant,
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

@@ -17,6 +17,7 @@ import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/Receta/receta_provider.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_notifier.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_providers.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -188,7 +189,7 @@ class AgregarRecetaPageState extends ConsumerState<AgregarRecetaPage> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: AppPadding.formPage,
+          padding: AppLayout.formPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

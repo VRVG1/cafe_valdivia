@@ -10,6 +10,7 @@ import 'package:cafe_valdivia/Pages/Articulos/editar_articulo_page.dart';
 import 'package:cafe_valdivia/Pages/Articulos/unidad_medida_nombre.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -67,9 +68,10 @@ class ProductoDetallePage extends ConsumerWidget {
         data: (producto) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(articuloDetailProvider(id)),
           child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 16.0,
+            padding: AppLayout.centeredPadding(
+              context,
+              maxWidth: AppLayout.detailMaxWidth,
+              vertical: 16,
             ),
             children: [
               EntityHeader(

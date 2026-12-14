@@ -48,7 +48,7 @@ class ProveedorListaState extends ConsumerState {
         actions: const [OptionsMenuButton()],
       ),
       // Drawer compartido con todas las secciones.
-      drawer: const AppDrawer(),
+      drawer: appDrawerFor(context),
       floatingActionButton: FloatingActionButton(
         tooltip: "Agregar Proveedor",
         onPressed: () {

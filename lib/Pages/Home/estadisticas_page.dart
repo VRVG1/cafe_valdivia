@@ -16,6 +16,7 @@ import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
 import 'package:cafe_valdivia/providers/Movimiento/estadisticas_provider.dart';
 import 'package:cafe_valdivia/providers/Movimiento/movimiento_notifier.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
@@ -108,7 +109,12 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
       body: RefreshIndicator(
         onRefresh: () => _recargar(rango),
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: AppLayout.centeredPadding(
+            context,
+            maxWidth: AppLayout.contentMaxWidth,
+            vertical: 0,
+            horizontal: 0,
+          ).copyWith(bottom: 32),
           children: [
             const SizedBox(height: 8),
             _selectorPeriodo(cs, tt),

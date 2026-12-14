@@ -21,6 +21,7 @@ import 'package:cafe_valdivia/providers/OrdenProduccion/orden_produccion_notifie
 import 'package:cafe_valdivia/providers/providers.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_notifier.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_providers.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -287,7 +288,7 @@ class AgregarOrdenProduccionPageState
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: AppPadding.formPage,
+          padding: AppLayout.formPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

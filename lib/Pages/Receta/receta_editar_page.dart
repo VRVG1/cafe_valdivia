@@ -16,6 +16,7 @@ import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/Receta/receta_provider.dart';
 import 'package:cafe_valdivia/providers/providers.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_notifier.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,12 +67,8 @@ class EditarRecetaPageState extends ConsumerState<EditarRecetaPage> {
       setState(() {
         for (final d in detalles) {
           final row = ComponenteRow();
-          row.articulo = insumos
-              .where((a) => a.id == d.idArticulo)
-              .firstOrNull;
-          row.unidad = ums
-              .where((u) => u.id == d.idUnidad)
-              .firstOrNull;
+          row.articulo = insumos.where((a) => a.id == d.idArticulo).firstOrNull;
+          row.unidad = ums.where((u) => u.id == d.idUnidad).firstOrNull;
           row.cantidadController.text = d.cantidad.toString();
           _componentes.add(row);
         }
@@ -101,7 +98,11 @@ class EditarRecetaPageState extends ConsumerState<EditarRecetaPage> {
   }
 
   void _removerComponente(int index) {
-    removerComponente(index: index, componentes: _componentes, setState: setState);
+    removerComponente(
+      index: index,
+      componentes: _componentes,
+      setState: setState,
+    );
   }
 
   Future<void> _guardar() async {
@@ -211,7 +212,7 @@ class EditarRecetaPageState extends ConsumerState<EditarRecetaPage> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: AppPadding.formPage,
+          padding: AppLayout.formPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -313,9 +314,7 @@ class EditarRecetaPageState extends ConsumerState<EditarRecetaPage> {
                         componente.unidad == null &&
                         asyncUms is AsyncData<List<UnidadMedida>>) {
                       final umList = asyncUms.value;
-                      final match = umList.where(
-                        (um) => um.id == a.idUnidad,
-                      );
+                      final match = umList.where((um) => um.id == a.idUnidad);
                       if (match.isNotEmpty) {
                         setState(() => componente.unidad = match.first);
                       }

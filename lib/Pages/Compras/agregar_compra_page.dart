@@ -15,6 +15,7 @@ import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -301,12 +302,11 @@ class AgregarCompraPageState extends ConsumerState<AgregarCompraPage> {
           Form(
             key: _formKey,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 32,
-                bottom: 120,
-              ),
+              padding: AppLayout.centeredPadding(
+                context,
+                maxWidth: 900,
+                vertical: 0,
+              ).copyWith(top: 32, bottom: 120),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
 
 class ListviewCustom<T> extends ConsumerWidget {
@@ -52,7 +53,7 @@ class ListviewCustom<T> extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final bool hasHeader = header != null;
     final bool hasFooter = footer != null;
-    return ListView.builder(
+    final Widget lista = ListView.builder(
       controller: controller,
       padding: AppPadding.hMdVSm.copyWith(
         bottom: AppPadding.hMdVSm.vertical + bottomeSpace,
@@ -169,6 +170,17 @@ class ListviewCustom<T> extends ConsumerWidget {
           ),
         );
       },
+    );
+
+    if (AppLayout.isCompact(context)) return lista;
+
+    // En tableta y escritorio se limita el ancho para que las filas no se
+    // estiren de extremo a extremo.
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppLayout.listMaxWidth),
+        child: lista,
+      ),
     );
   }
 }

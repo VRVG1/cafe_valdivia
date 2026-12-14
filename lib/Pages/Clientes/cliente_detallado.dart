@@ -13,6 +13,7 @@ import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/format_kilos.dart';
 import 'package:cafe_valdivia/providers/Cliente/cliente_provider.dart';
 import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -104,9 +105,10 @@ class ClienteDetallado extends ConsumerWidget {
                   onRefresh: () async =>
                       ref.invalidate(clienteDetailProvider(clienteId)),
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24.0,
-                      vertical: 16.0,
+                    padding: AppLayout.centeredPadding(
+                      context,
+                      maxWidth: AppLayout.detailMaxWidth,
+                      vertical: 16,
                     ),
                     children: [
                       EntityHeader(

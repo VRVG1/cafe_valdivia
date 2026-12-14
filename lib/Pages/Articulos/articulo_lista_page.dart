@@ -38,7 +38,7 @@ class InsumoListaPage extends ConsumerWidget {
         actions: const [OptionsMenuButton()],
       ),
       // Drawer compartido con todas las secciones.
-      drawer: const AppDrawer(),
+      drawer: appDrawerFor(context),
       floatingActionButton: FloatingActionButton(
         tooltip: "Agregar Articulo",
         onPressed: () {

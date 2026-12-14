@@ -10,6 +10,7 @@ import 'package:cafe_valdivia/Pages/Proveedor/editar_proveedor.dart';
 import 'package:cafe_valdivia/core/models/proveedor.dart';
 import 'package:cafe_valdivia/core/models/proveedor_extension.dart';
 import 'package:cafe_valdivia/providers/Proveedor/proveedor_providers.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -76,9 +77,10 @@ class ProveedorDetallado extends ConsumerWidget {
               ref.invalidate(proveedorDetailProvider(proveedorId));
             },
             child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24.0,
-                vertical: 16.0,
+              padding: AppLayout.centeredPadding(
+                context,
+                maxWidth: AppLayout.detailMaxWidth,
+                vertical: 16,
               ),
               children: [
                 EntityHeader(

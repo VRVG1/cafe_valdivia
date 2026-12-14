@@ -12,6 +12,7 @@ import 'package:cafe_valdivia/core/models/receta_detalle.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/Receta/receta_provider.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_providers.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -77,7 +78,12 @@ class RecetaDetallePage extends ConsumerWidget {
       body: asyncReceta.when(
         data: (receta) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: AppLayout.centeredPadding(
+              context,
+              maxWidth: AppLayout.detailMaxWidth,
+              vertical: 16,
+              horizontal: 16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
