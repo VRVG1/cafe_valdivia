@@ -77,6 +77,8 @@ class AbonoVentaRepository extends BaseRepository<AbonoVenta> {
     required double monto,
     required DateTime fecha,
     String? nota,
+    String metodoPago = 'efectivo',
+    int? idCuenta,
   }) async {
     return dbHelper.transaction<int>((txn) async {
       final pendiente = await _saldoEn(txn, idVenta);
@@ -87,6 +89,8 @@ class AbonoVentaRepository extends BaseRepository<AbonoVenta> {
         monto: monto,
         fecha: fecha,
         nota: nota,
+        metodoPago: metodoPago,
+        idCuenta: idCuenta,
       );
       await _actualizarPagado(txn, idVenta);
       return id;
@@ -146,6 +150,8 @@ class AbonoVentaRepository extends BaseRepository<AbonoVenta> {
     required double monto,
     required DateTime fecha,
     String? nota,
+    String metodoPago = 'efectivo',
+    int? idCuenta,
   }) {
     final notaLimpia = nota?.trim();
     return txn.insert(tableName, {
@@ -153,6 +159,8 @@ class AbonoVentaRepository extends BaseRepository<AbonoVenta> {
       'monto': monto,
       'fecha': fecha.toIso8601String(),
       'nota': (notaLimpia == null || notaLimpia.isEmpty) ? null : notaLimpia,
+      'metodo_pago': metodoPago,
+      'id_cuenta': metodoPago == 'digital' ? idCuenta : null,
       'activo': 1,
       'updated_at': DateTime.now().toIso8601String(),
     });

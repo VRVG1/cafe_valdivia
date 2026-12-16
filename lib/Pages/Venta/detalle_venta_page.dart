@@ -14,6 +14,7 @@ import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
+import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,22 +44,28 @@ class DetalleVentaPage extends ConsumerWidget {
     }
 
     Future<void> registrarAbono(double pendiente) async {
+      final cuentas = await ref.read(cuentaDigitalRepositoryProvider).obtenerActivas();
+      if (!context.mounted) return;
       final datos = await showAbonoModal(
         context: context,
         titulo: 'Registrar abono',
         cuerpo: 'Saldo pendiente: ${monedaDesde(pendiente)}',
         saldo: pendiente,
+        cuentasDigitales: [
+          for (final c in cuentas)
+            if (c.id != null) {'id': c.id, 'nombre': c.nombre},
+        ],
       );
       if (datos == null || !context.mounted) return;
       try {
-        await ref
-            .read(ventaProvider.notifier)
-            .registrarAbono(
-              id,
-              monto: datos.monto,
-              fecha: datos.fecha,
-              nota: datos.nota,
-            );
+        await ref.read(ventaProvider.notifier).registrarAbono(
+          id,
+          monto: datos.monto,
+          fecha: datos.fecha,
+          nota: datos.nota,
+          metodoPago: datos.metodoPago,
+          idCuenta: datos.idCuenta,
+        );
         if (context.mounted) {
           ScaffoldMessenger.of(
             context,

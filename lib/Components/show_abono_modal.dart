@@ -3,11 +3,19 @@ import 'package:intl/intl.dart';
 
 /// Datos capturados en el modal de abono.
 class AbonoForm {
-  const AbonoForm({required this.monto, required this.fecha, this.nota});
+  const AbonoForm({
+    required this.monto,
+    required this.fecha,
+    this.nota,
+    this.metodoPago = 'efectivo',
+    this.idCuenta,
+  });
 
   final double monto;
   final DateTime fecha;
   final String? nota;
+  final String metodoPago;
+  final int? idCuenta;
 }
 
 /// Modal reutilizable para registrar abonos de una venta.
@@ -24,10 +32,15 @@ Future<AbonoForm?> showAbonoModal({
   DateTime? fechaInicial,
   String? notaInicial,
   String textoBoton = 'Registrar',
+  List<Map<String, dynamic>> cuentasDigitales = const [],
 }) async {
   final montoController = TextEditingController(text: saldo.toStringAsFixed(2));
   final notaController = TextEditingController(text: notaInicial ?? '');
   DateTime fechaSeleccionada = fechaInicial ?? DateTime.now();
+  String metodoPago = 'efectivo';
+  int? idCuenta = cuentasDigitales.isNotEmpty
+      ? cuentasDigitales.first['id'] as int?
+      : null;
   String? errorMonto;
 
   final resultado = await showDialog<AbonoForm>(
@@ -80,6 +93,8 @@ Future<AbonoForm?> showAbonoModal({
                 monto: monto,
                 fecha: fechaSeleccionada,
                 nota: nota.isEmpty ? null : nota,
+                metodoPago: metodoPago,
+                idCuenta: metodoPago == 'digital' ? idCuenta : null,
               ),
             );
           }
@@ -107,6 +122,40 @@ Future<AbonoForm?> showAbonoModal({
                       border: const OutlineInputBorder(),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: metodoPago,
+                    decoration: const InputDecoration(
+                      labelText: 'Método de pago',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'efectivo', child: Text('Efectivo')),
+                      DropdownMenuItem(value: 'digital', child: Text('Cuenta digital')),
+                    ],
+                    onChanged: (v) => setState(() => metodoPago = v ?? 'efectivo'),
+                  ),
+                  if (metodoPago == 'digital') ...[
+                    const SizedBox(height: 12),
+                    if (cuentasDigitales.isEmpty)
+                      const Text('No hay cuentas digitales activas. Se guardará como digital sin cuenta.')
+                    else
+                      DropdownButtonFormField<int>(
+                        initialValue: idCuenta,
+                        decoration: const InputDecoration(
+                          labelText: 'Cuenta digital',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          for (final c in cuentasDigitales)
+                            DropdownMenuItem(
+                              value: c['id'] as int,
+                              child: Text(c['nombre']?.toString() ?? 'Cuenta'),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => idCuenta = v),
+                      ),
+                  ],
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,

@@ -140,6 +140,7 @@ class _FakeCajaRepository extends CajaRepository {
     List<CajaMovimiento> movimientos = const [],
     BaseValidacionCaja baseValidacion = BaseValidacionCaja.ventas,
     String? notas,
+    String? motivoDiferencia,
   }) async {
     return 1;
   }

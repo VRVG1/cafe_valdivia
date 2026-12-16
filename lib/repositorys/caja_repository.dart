@@ -43,7 +43,12 @@ class CajaRepository {
 
     final abonos = await db.rawQuery(
       '''
-      SELECT IFNULL(SUM(monto), 0) AS total_abonos
+      SELECT
+        IFNULL(SUM(monto), 0) AS total_abonos,
+        IFNULL(SUM(CASE WHEN metodo_pago = 'efectivo' THEN monto ELSE 0 END), 0)
+          AS total_abonos_efectivo,
+        IFNULL(SUM(CASE WHEN metodo_pago = 'digital' THEN monto ELSE 0 END), 0)
+          AS total_abonos_digital
       FROM Abono_Venta
       WHERE activo = 1 AND date(fecha) = ?
     ''',
@@ -54,6 +59,8 @@ class CajaRepository {
       numVentas: _aInt(ventas.first['num_ventas']),
       totalVentas: _aDouble(ventas.first['total_ventas']),
       totalAbonos: _aDouble(abonos.first['total_abonos']),
+      totalAbonosEfectivo: _aDouble(abonos.first['total_abonos_efectivo']),
+      totalAbonosDigital: _aDouble(abonos.first['total_abonos_digital']),
     );
   }
 
@@ -130,6 +137,7 @@ class CajaRepository {
     List<CajaMovimiento> movimientos = const [],
     BaseValidacionCaja baseValidacion = BaseValidacionCaja.ventas,
     String? notas,
+    String? motivoDiferencia,
   }) async {
     final totalEfectivo = cantidades.entries.fold<double>(
       0,
@@ -183,6 +191,7 @@ class CajaRepository {
         'base_validacion': baseValidacion.value,
         'bloqueada': 1,
         'notas': _textoONulo(notas),
+        'motivo_diferencia': _textoONulo(motivoDiferencia),
         'activo': 1,
         'deleted_at': null,
         'updated_at': ahora,

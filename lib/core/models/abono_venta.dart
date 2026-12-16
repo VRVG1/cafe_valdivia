@@ -9,6 +9,8 @@ class AbonoVenta {
     required this.monto,
     required this.fecha,
     this.nota,
+    this.metodoPago = 'efectivo',
+    this.idCuenta,
     this.activo = true,
     this.deletedAt,
     this.updatedAt,
@@ -19,6 +21,12 @@ class AbonoVenta {
   final double monto;
   final DateTime fecha;
   final String? nota;
+
+  /// `efectivo` o `digital`.
+  final String metodoPago;
+
+  /// Cuenta digital usada cuando [metodoPago] es `digital`.
+  final int? idCuenta;
   final bool activo;
   final DateTime? deletedAt;
   final DateTime? updatedAt;
@@ -30,6 +38,10 @@ class AbonoVenta {
       monto: _aDouble(json['monto']),
       fecha: _aFecha(json['fecha']) ?? DateTime.now(),
       nota: json['nota']?.toString(),
+      metodoPago: (json['metodo_pago']?.toString().isNotEmpty ?? false)
+          ? json['metodo_pago'].toString()
+          : 'efectivo',
+      idCuenta: json['id_cuenta'] == null ? null : _aInt(json['id_cuenta']),
       activo: _aBool(json['activo']),
       deletedAt: _aFecha(json['deleted_at']),
       updatedAt: _aFecha(json['updated_at']),
@@ -42,6 +54,8 @@ class AbonoVenta {
     'monto': monto,
     'fecha': fecha.toIso8601String(),
     'nota': nota,
+    'metodo_pago': metodoPago,
+    'id_cuenta': idCuenta,
     'activo': activo ? 1 : 0,
     'deleted_at': deletedAt?.toIso8601String(),
     'updated_at': updatedAt?.toIso8601String(),

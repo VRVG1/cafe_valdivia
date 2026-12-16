@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   /// Versión actual del esquema. Se usa también al validar/importar copias.
-  static const int schemaVersion = 17;
+  static const int schemaVersion = 18;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -143,6 +143,11 @@ class DatabaseHelper {
     if (oldversion < 17) {
       await _actualizarCajaV17(db);
     }
+
+    // Caja contable: motivo de diferencia y método de pago en abonos/ventas.
+    if (oldversion < 18) {
+      await _actualizarCajaV18(db);
+    }
   }
 
   /// Agrega los campos y la tabla incorporados en la versión 17 de la caja.
@@ -168,6 +173,40 @@ class DatabaseHelper {
     await db.execute('UPDATE Caja SET bloqueada = 1 WHERE activo = 1');
   }
 
+  /// Agrega campos para cuadrar caja por método de pago y justificar diferencias.
+  Future<void> _actualizarCajaV18(Database db) async {
+    await _agregarColumnaSiFalta(
+      db,
+      'Caja',
+      'motivo_diferencia',
+      'TEXT',
+    );
+    await _agregarColumnaSiFalta(
+      db,
+      'Abono_Venta',
+      'metodo_pago',
+      "TEXT NOT NULL DEFAULT 'efectivo'",
+    );
+    await _agregarColumnaSiFalta(
+      db,
+      'Abono_Venta',
+      'id_cuenta',
+      'INTEGER REFERENCES Cuenta_Digital(id_cuenta)',
+    );
+    await _agregarColumnaSiFalta(
+      db,
+      'Venta',
+      'metodo_pago',
+      "TEXT NOT NULL DEFAULT 'efectivo'",
+    );
+    await _agregarColumnaSiFalta(
+      db,
+      'Venta',
+      'id_cuenta',
+      'INTEGER REFERENCES Cuenta_Digital(id_cuenta)',
+    );
+  }
+
   Future<void> _agregarColumnaSiFalta(
     Database db,
     String tabla,
@@ -189,10 +228,13 @@ class DatabaseHelper {
         monto REAL NOT NULL CHECK(monto > 0),
         fecha DATETIME NOT NULL,
         nota TEXT,
+        metodo_pago TEXT NOT NULL DEFAULT 'efectivo',
+        id_cuenta INTEGER,
         activo INTEGER DEFAULT 1,
         deleted_at TIMESTAMP DEFAULT NULL,
         updated_at TIMESTAMP DEFAULT NULL,
-        FOREIGN KEY (id_venta) REFERENCES Venta (id_venta) ON DELETE RESTRICT
+        FOREIGN KEY (id_venta) REFERENCES Venta (id_venta) ON DELETE RESTRICT,
+        FOREIGN KEY (id_cuenta) REFERENCES Cuenta_Digital (id_cuenta) ON DELETE SET NULL
       )
     ''');
     await db.execute(
@@ -236,6 +278,7 @@ class DatabaseHelper {
           CHECK(base_validacion IN ('ventas', 'cobros')),
         bloqueada INTEGER NOT NULL DEFAULT 0,
         notas TEXT,
+        motivo_diferencia TEXT,
         activo INTEGER DEFAULT 1,
         deleted_at TIMESTAMP DEFAULT NULL,
         updated_at TIMESTAMP DEFAULT NULL

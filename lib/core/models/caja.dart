@@ -64,6 +64,8 @@ class ResumenVentasDia {
     this.numVentas = 0,
     this.totalVentas = 0,
     this.totalAbonos = 0,
+    this.totalAbonosEfectivo = 0,
+    this.totalAbonosDigital = 0,
   });
 
   final int numVentas;
@@ -71,6 +73,12 @@ class ResumenVentasDia {
 
   /// Abonos cobrados durante el día, sin importar la fecha de la venta.
   final double totalAbonos;
+
+  /// Parte de los cobros recibidos en efectivo.
+  final double totalAbonosEfectivo;
+
+  /// Parte de los cobros recibidos en cuentas digitales.
+  final double totalAbonosDigital;
 }
 
 /// Cierre de caja guardado para un día.
@@ -87,6 +95,7 @@ class Caja {
     this.baseValidacion = BaseValidacionCaja.ventas,
     this.bloqueada = false,
     this.notas,
+    this.motivoDiferencia,
     this.activo = true,
     this.deletedAt,
     this.updatedAt,
@@ -109,6 +118,9 @@ class Caja {
   final bool bloqueada;
 
   final String? notas;
+
+  /// Explicación cuando el conteo no coincide con lo esperado.
+  final String? motivoDiferencia;
   final bool activo;
   final DateTime? deletedAt;
   final DateTime? updatedAt;
@@ -132,6 +144,7 @@ class Caja {
       ),
       bloqueada: _aBool(json['bloqueada']),
       notas: json['notas']?.toString(),
+      motivoDiferencia: json['motivo_diferencia']?.toString(),
       activo: _aBool(json['activo']),
       deletedAt: _aFecha(json['deleted_at']),
       updatedAt: _aFecha(json['updated_at']),
@@ -150,6 +163,7 @@ class Caja {
     'base_validacion': baseValidacion.value,
     'bloqueada': bloqueada ? 1 : 0,
     'notas': _textoONulo(notas),
+    'motivo_diferencia': _textoONulo(motivoDiferencia),
     'activo': activo ? 1 : 0,
     'deleted_at': deletedAt?.toIso8601String(),
     'updated_at': updatedAt?.toIso8601String(),

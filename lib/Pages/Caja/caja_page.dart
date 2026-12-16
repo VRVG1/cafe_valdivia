@@ -10,12 +10,14 @@ import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:cafe_valdivia/Pages/Caja/caja_reporte_pdf.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:printing/printing.dart';
 
 /// Cierre de caja de un día.
 ///
@@ -57,6 +59,7 @@ class _CajaPageState extends ConsumerState<CajaPage> {
   final Map<int, TextEditingController> _montoCtrl = {};
   final TextEditingController _fondoCtrl = TextEditingController();
   final TextEditingController _notasCtrl = TextEditingController();
+  final TextEditingController _motivoDiferenciaCtrl = TextEditingController();
 
   bool get _soloLectura => _bloqueada;
 
@@ -80,6 +83,7 @@ class _CajaPageState extends ConsumerState<CajaPage> {
     }
     _fondoCtrl.dispose();
     _notasCtrl.dispose();
+    _motivoDiferenciaCtrl.dispose();
     super.dispose();
   }
 
@@ -129,6 +133,7 @@ class _CajaPageState extends ConsumerState<CajaPage> {
       }
 
       _notasCtrl.text = completa.caja?.notas ?? '';
+      _motivoDiferenciaCtrl.text = completa.caja?.motivoDiferencia ?? '';
       _fondoCtrl.text = _textoMonto(completa.caja?.fondoInicial ?? 0);
       _movimientos
         ..clear()
@@ -177,6 +182,14 @@ class _CajaPageState extends ConsumerState<CajaPage> {
       };
       final fondoInicial = _parseMonto(_fondoCtrl.text);
 
+      final diferencia = _totalContado - _esperado;
+      final motivo = _motivoDiferenciaCtrl.text.trim();
+      if (diferencia.abs() >= 0.005 && motivo.isEmpty) {
+        throw Exception(
+          'La caja tiene diferencia. Escribe un motivo antes de guardar.',
+        );
+      }
+
       await repo.guardarCaja(
         fecha: _fecha,
         resumen: resumen,
@@ -186,6 +199,7 @@ class _CajaPageState extends ConsumerState<CajaPage> {
         movimientos: List.of(_movimientos),
         baseValidacion: _base,
         notas: _notasCtrl.text,
+        motivoDiferencia: motivo,
       );
 
       ref.invalidate(historialCajaProvider);
@@ -417,6 +431,44 @@ class _CajaPageState extends ConsumerState<CajaPage> {
   // Exportación
   // ---------------------------------------------------------------------------
 
+  Future<void> _exportarPdf() async {
+    try {
+      final bytes = await generarCierreCajaPdf(
+        fecha: _fecha,
+        resumen: _resumen,
+        base: _base,
+        fondoInicial: _parseMonto(_fondoCtrl.text),
+        totalIngresos: _totalIngresos,
+        totalRetiros: _totalRetiros,
+        totalGastos: _totalGastos,
+        esperado: _esperado,
+        totalEfectivo: _totalEfectivo,
+        totalDigital: _totalDigital,
+        totalContado: _totalContado,
+        diferencia: _totalContado - _esperado,
+        bloqueada: _bloqueada,
+        motivoDiferencia: _motivoDiferenciaCtrl.text,
+        notas: _notasCtrl.text,
+        cantidades: {for (final d in denominacionesCaja) d: _cantidad(d)},
+        cuentas: _cuentas,
+        montoCuenta: (id) => _monto(id),
+        movimientos: List.of(_movimientos),
+      );
+
+      await Printing.layoutPdf(
+        name: 'cierre_caja_${fechaCajaIso(_fecha)}.pdf',
+        onLayout: (_) async => bytes,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        mensaje: 'No se pudo generar el PDF: $error',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _exportarCsv() async {
     try {
       final csv = _generarCsv();
@@ -462,6 +514,7 @@ class _CajaPageState extends ConsumerState<CajaPage> {
       ['Cuentas digitales', _csvNumero(_totalDigital)],
       ['Total en caja', _csvNumero(_totalContado)],
       ['Diferencia', _csvNumero(_totalContado - _esperado)],
+      ['Motivo diferencia', _motivoDiferenciaCtrl.text],
       ['Notas', _notasCtrl.text],
       const [],
       ['Efectivo por denominación'],
@@ -636,6 +689,11 @@ class _CajaPageState extends ConsumerState<CajaPage> {
             : null,
         title: const Text('Caja'),
         actions: [
+          IconButton(
+            tooltip: 'Imprimir / guardar PDF',
+            icon: const Icon(Icons.print_rounded),
+            onPressed: _exportarPdf,
+          ),
           IconButton(
             tooltip: 'Exportar cierre (CSV)',
             icon: const Icon(Icons.file_download_rounded),
@@ -819,8 +877,31 @@ class _CajaPageState extends ConsumerState<CajaPage> {
                       totalDigital: _totalDigital,
                       totalContado: _totalContado,
                       esperadoGuardado: _esperadoGuardado,
+                      motivoDiferenciaController: _motivoDiferenciaCtrl,
                     ),
                     const SizedBox(height: 16),
+                    if ((_totalContado - _esperado).abs() >= 0.005) ...[
+                      TextField(
+                        key: const Key('caja_motivo_diferencia'),
+                        controller: _motivoDiferenciaCtrl,
+                        readOnly: _soloLectura,
+                        minLines: 2,
+                        maxLines: 3,
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: 'Motivo de la diferencia *',
+                          hintText:
+                              'Ej: vuelto mal entregado, retiro sin registrar...',
+                          helperText:
+                              'Obligatorio cuando hay diferencia entre esperado y contado.',
+                          border: OutlineInputBorder(
+                            borderRadius: AppRadius.smCircular,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     TextField(
                       controller: _notasCtrl,
                       readOnly: _soloLectura,
@@ -2023,6 +2104,7 @@ class _ValidadorCaja extends StatelessWidget {
     required this.totalDigital,
     required this.totalContado,
     required this.esperadoGuardado,
+    required this.motivoDiferenciaController,
   });
 
   final ResumenVentasDia resumen;
@@ -2038,6 +2120,7 @@ class _ValidadorCaja extends StatelessWidget {
   final double totalDigital;
   final double totalContado;
   final double? esperadoGuardado;
+  final TextEditingController motivoDiferenciaController;
 
   @override
   Widget build(BuildContext context) {
@@ -2060,6 +2143,16 @@ class _ValidadorCaja extends StatelessWidget {
         : sobra
         ? 'Sobran ${moneda(diferencia)} respecto a $contra.'
         : 'Faltan ${moneda(diferencia.abs())} respecto a $contra.';
+    final esperadoEfectivo = (base == BaseValidacionCaja.ventas
+            ? resumen.totalVentas
+            : resumen.totalAbonosEfectivo) +
+        fondoInicial +
+        totalIngresos -
+        totalRetiros -
+        totalGastos;
+    final esperadoDigital = base == BaseValidacionCaja.ventas
+        ? 0.0
+        : resumen.totalAbonosDigital;
 
     final valorEsperadoCambio =
         esperadoGuardado != null &&
@@ -2119,6 +2212,10 @@ class _ValidadorCaja extends StatelessWidget {
                   : resumen.totalAbonos,
             ),
           ),
+          if (base == BaseValidacionCaja.cobros) ...[
+            _FilaTotal(label: 'Cobros en efectivo', valor: moneda(resumen.totalAbonosEfectivo)),
+            _FilaTotal(label: 'Cobros en digital', valor: moneda(resumen.totalAbonosDigital)),
+          ],
           _FilaTotal(label: 'Fondo de caja', valor: moneda(fondoInicial)),
           if (totalIngresos > 0)
             _FilaTotal(
@@ -2130,13 +2227,22 @@ class _ValidadorCaja extends StatelessWidget {
           if (totalGastos > 0)
             _FilaTotal(label: 'Gastos', valor: '- ${moneda(totalGastos)}'),
           Divider(height: 20, color: cs.outlineVariant),
-          _FilaTotal(label: 'Esperado en caja', valor: moneda(esperado)),
+          _FilaTotal(label: 'Esperado en caja', valor: moneda(esperado), destacado: true),
+          if (base == BaseValidacionCaja.cobros) ...[
+            _FilaTotal(label: 'Esperado efectivo', valor: moneda(esperadoEfectivo)),
+            _FilaTotal(label: 'Esperado digital', valor: moneda(esperadoDigital)),
+          ],
           _FilaTotal(label: 'Efectivo contado', valor: moneda(totalEfectivo)),
           _FilaTotal(label: 'Cuentas digitales', valor: moneda(totalDigital)),
           Divider(height: 20, color: cs.outlineVariant),
           _FilaTotal(
             label: 'Total en caja',
             valor: moneda(totalContado),
+            destacado: true,
+          ),
+          _FilaTotal(
+            label: 'Diferencia (contado - esperado)',
+            valor: '${diferencia >= 0 ? '+' : '-'} ${moneda(diferencia.abs())}',
             destacado: true,
           ),
           const SizedBox(height: 12),

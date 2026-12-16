@@ -63,10 +63,17 @@ class VentaNotifier extends _$VentaNotifier {
     required double monto,
     required DateTime fecha,
     String? nota,
+    String metodoPago = 'efectivo',
+    int? idCuenta,
   }) async {
-    final id = await ref
-        .read(abonoVentaRepositoryProvider)
-        .registrar(idVenta: idVenta, monto: monto, fecha: fecha, nota: nota);
+    final id = await ref.read(abonoVentaRepositoryProvider).registrar(
+      idVenta: idVenta,
+      monto: monto,
+      fecha: fecha,
+      nota: nota,
+      metodoPago: metodoPago,
+      idCuenta: idCuenta,
+    );
     _invalidarAbonos(idVenta);
     return id;
   }

@@ -15,6 +15,7 @@ import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
+import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -219,14 +220,14 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
     if (ventaId == null || abono.monto <= 0 || !mounted) return;
 
     try {
-      await ref
-          .read(ventaProvider.notifier)
-          .registrarAbono(
-            ventaId,
-            monto: abono.monto,
-            fecha: abono.fecha,
-            nota: abono.nota,
-          );
+      await ref.read(ventaProvider.notifier).registrarAbono(
+        ventaId,
+        monto: abono.monto,
+        fecha: abono.fecha,
+        nota: abono.nota,
+        metodoPago: abono.metodoPago,
+        idCuenta: abono.idCuenta,
+      );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -499,6 +500,10 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
                       return;
                     }
 
+                    final cuentas = await ref
+                        .read(cuentaDigitalRepositoryProvider)
+                        .obtenerActivas();
+                    if (!context.mounted) return;
                     final abono = await showAbonoModal(
                       context: context,
                       titulo: "Realizar Venta",
@@ -506,6 +511,10 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
                       saldo: totalDinero,
                       permitirCero: true,
                       textoBoton: "Confirmar",
+                      cuentasDigitales: [
+                        for (final c in cuentas)
+                          if (c.id != null) {'id': c.id, 'nombre': c.nombre},
+                      ],
                     );
                     if (abono == null || !context.mounted) return;
 

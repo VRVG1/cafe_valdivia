@@ -5,7 +5,9 @@ import 'package:cafe_valdivia/Components/error_view.dart';
 import 'package:cafe_valdivia/Components/grafica_barras_movimientos.dart';
 import 'package:cafe_valdivia/Components/loading_view.dart';
 import 'package:cafe_valdivia/Components/resumen_fila.dart';
+import 'package:cafe_valdivia/Components/snack_bar_message.dart';
 import 'package:cafe_valdivia/Pages/Home/grafica_mensual.dart';
+import 'package:cafe_valdivia/Pages/Home/reporte_estadisticas_pdf.dart';
 import 'package:cafe_valdivia/core/models/rango_fechas.dart';
 import 'package:cafe_valdivia/core/models/tipo_movimiento.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
@@ -19,6 +21,8 @@ import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Periodos disponibles en la vista de estadísticas económicas.
@@ -99,6 +103,11 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
       appBar: AppBar(
         title: const Text('Resumen económico'),
         actions: [
+          IconButton(
+            tooltip: 'Reporte PDF',
+            icon: const Icon(Icons.print_rounded),
+            onPressed: () => _exportarPdf(rango),
+          ),
           IconButton(
             tooltip: 'Actualizar',
             icon: const Icon(Icons.refresh_rounded),
@@ -237,6 +246,157 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
     ref.invalidate(unidadesVendidasProvider(rango));
     ref.invalidate(topProductosProvider(rango));
     ref.invalidate(topClientesProvider(rango));
+  }
+
+  Future<void> _exportarPdf(RangoFechas rango) async {
+    try {
+      final resumen = await _obtenerResumen(rango);
+      final productos = await ref.read(topProductosProvider(rango).future);
+      final clientes = await ref.read(topClientesProvider(rango).future);
+      final detalle = await _obtenerDetalle(rango);
+
+      final bytes = await generarReporteEstadisticasPdf(
+        tituloPeriodo: _tituloPeriodo(),
+        subtituloPeriodo: _subtituloPeriodo(rango),
+        totalVentas: resumen.ventas,
+        totalCompras: resumen.compras,
+        ganancia: resumen.ganancia,
+        numVentas: resumen.numVentas,
+        numCompras: resumen.numCompras,
+        unidadesVendidas: resumen.cantidadVentas,
+        topProductos: productos,
+        topClientes: clientes,
+        detalleFilas: detalle.$1,
+        detalleHeaders: detalle.$2,
+        detalleTitulo: detalle.$3,
+      );
+
+      await Printing.layoutPdf(
+        name: 'reporte_${_slugPeriodo()}.pdf',
+        onLayout: (_) async => bytes,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        mensaje: 'No se pudo generar el reporte PDF: $e',
+        isError: true,
+      );
+    }
+  }
+
+  Future<_Resumen> _obtenerResumen(RangoFechas rango) async {
+    if (_esDiario) {
+      final ventas = await ref.read(ventasPorDiaProvider(rango).future);
+      final compras = await ref.read(comprasPorDiaProvider(rango).future);
+      return _resumenDiario(ventas, compras);
+    }
+    final filas = _periodo == PeriodoEstadistica.ano
+        ? await ref.read(movimientoMensualProvider(_anio).future)
+        : await ref.read(movimientoHistoricoProvider.future);
+    final unidades = await ref.read(unidadesVendidasProvider(rango).future);
+    return _resumenMensual(filas, unidades);
+  }
+
+  Future<(List<List<String>>, List<String>, String)> _obtenerDetalle(
+    RangoFechas rango,
+  ) async {
+    if (_periodo == PeriodoEstadistica.historico) {
+      final filas = await ref.read(movimientoHistoricoProvider.future);
+      return (
+        [
+          for (final f in filas)
+            [
+              '${f['nombre_mes'] ?? ''}',
+              moneda(_aDouble(f['total_ventas'])),
+              moneda(_aDouble(f['total_compras'])),
+            ],
+        ],
+        const ['Periodo', 'Ventas', 'Compras'],
+        'Movimientos por periodo',
+      );
+    }
+    if (_periodo == PeriodoEstadistica.ano) {
+      final filas = await ref.read(movimientoMensualProvider(_anio).future);
+      return (
+        [
+          for (final f in filas)
+            [
+              '${f['nombre_mes'] ?? ''}',
+              moneda(_aDouble(f['total_ventas'])),
+              moneda(_aDouble(f['total_compras'])),
+            ],
+        ],
+        const ['Mes', 'Ventas', 'Compras'],
+        'Movimientos por mes',
+      );
+    }
+    // semana/mes: detalle diario
+    final ventas = await ref.read(ventasPorDiaProvider(rango).future);
+    final compras = await ref.read(comprasPorDiaProvider(rango).future);
+    final porFecha = <String, Map<String, double>>{};
+    for (final v in ventas) {
+      final f = (v['fecha'] ?? '').toString();
+      porFecha.putIfAbsent(f, () => {'v': 0, 'c': 0});
+      porFecha[f]!['v'] = _aDouble(v['total_venta']);
+    }
+    for (final c in compras) {
+      final f = (c['fecha'] ?? '').toString();
+      porFecha.putIfAbsent(f, () => {'v': 0, 'c': 0});
+      porFecha[f]!['c'] = _aDouble(c['total_compra']);
+    }
+    final keys = porFecha.keys.toList()..sort();
+    return (
+      [
+        for (final k in keys)
+          [
+            _formatearFechaCorta(k),
+            moneda(porFecha[k]!['v'] ?? 0),
+            moneda(porFecha[k]!['c'] ?? 0),
+          ],
+      ],
+      const ['Día', 'Ventas', 'Compras'],
+      'Movimientos por día',
+    );
+  }
+
+  String _tituloPeriodo() => switch (_periodo) {
+    PeriodoEstadistica.semana => 'Reporte semanal',
+    PeriodoEstadistica.mes => 'Reporte mensual',
+    PeriodoEstadistica.ano => 'Reporte anual $_anio',
+    PeriodoEstadistica.historico => 'Reporte histórico',
+  };
+
+  String _subtituloPeriodo(RangoFechas rango) {
+    if (_periodo == PeriodoEstadistica.historico) return 'Todos los movimientos registrados';
+    if (_periodo == PeriodoEstadistica.ano) return 'Año $_anio';
+    final ini = DateTime.tryParse(rango.fechaInicio);
+    final fin = DateTime.tryParse(rango.fechaFin);
+    if (_periodo == PeriodoEstadistica.mes && ini != null) {
+      final nombreMes = DateFormat('MMMM yyyy', 'es').format(ini);
+      return '${nombreMes[0].toUpperCase()}${nombreMes.substring(1)} (${DateFormat('dd/MM/yyyy').format(ini)} al ${DateFormat('dd/MM/yyyy').format(fin ?? ini)})';
+    }
+    final f = DateFormat('dd/MM/yyyy');
+    if (ini == null || fin == null) return '${rango.fechaInicio} - ${rango.fechaFin}';
+    return '${f.format(ini)} al ${f.format(fin)}';
+  }
+
+  String _slugPeriodo() => switch (_periodo) {
+    PeriodoEstadistica.semana => 'semanal_${DateFormat('yyyyMMdd').format(DateTime.now())}',
+    PeriodoEstadistica.mes => 'mensual_${DateFormat('yyyy_MM').format(DateTime.now())}',
+    PeriodoEstadistica.ano => 'anual_$_anio',
+    PeriodoEstadistica.historico => 'historico',
+  };
+
+    String _formatearFechaCorta(String iso) {
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    return DateFormat('dd/MM/yyyy').format(d);
+  }
+
+  static double _aDouble(dynamic valor) {
+    if (valor is num) return valor.toDouble();
+    return double.tryParse(valor?.toString() ?? '') ?? 0;
   }
 
   Widget _selectorPeriodo(ColorScheme cs, TextTheme tt) {
