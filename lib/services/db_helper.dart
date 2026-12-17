@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   /// Versión actual del esquema. Se usa también al validar/importar copias.
-  static const int schemaVersion = 19;
+  static const int schemaVersion = 20;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -164,6 +164,11 @@ class DatabaseHelper {
     if (oldversion < 19 && newVersion >= 19) {
       await _actualizarInventarioV19(db);
     }
+
+    // Inventario: historial de ajustes manuales (merma/consumo/conteo).
+    if (oldversion < 20 && newVersion >= 20) {
+      await _actualizarInventarioV20(db);
+    }
   }
 
   /// Agrega los campos y la tabla incorporados en la versión 17 de la caja.
@@ -235,6 +240,36 @@ class DatabaseHelper {
     );
     await _createArticulosCompletosView(db);
     await _createInventarioStockView(db);
+  }
+
+  /// Crea la tabla de ajustes manuales de inventario.
+  ///
+  /// Se usa tanto al crear una base nueva como en la migración v20.
+  Future<void> _createAjusteInventarioTable(Database db) async {
+    await db.execute('''
+  CREATE TABLE IF NOT EXISTS Ajuste_Inventario (
+    id_ajuste INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_articulo INTEGER NOT NULL,
+    tipo TEXT NOT NULL CHECK(tipo IN ('MERMA', 'CONSUMO_INTERNO', 'CONTEO_FISICO')),
+    cantidad REAL NOT NULL,
+    stock_anterior REAL NOT NULL,
+    stock_nuevo REAL NOT NULL,
+    nota TEXT,
+    fecha DATETIME NOT NULL,
+    activo INTEGER DEFAULT 1,
+    deleted_at TIMESTAMP DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT NULL,
+    FOREIGN KEY (id_articulo) REFERENCES Articulo (id_articulo)
+      ON DELETE RESTRICT ON UPDATE CASCADE
+  )
+''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ajuste_articulo ON Ajuste_Inventario(id_articulo)',
+    );
+  }
+
+  Future<void> _actualizarInventarioV20(Database db) async {
+    await _createAjusteInventarioTable(db);
   }
 
   Future<void> _agregarColumnaSiFalta(
@@ -1119,6 +1154,8 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
       ON DELETE RESTRICT ON UPDATE CASCADE
   )
 ''');
+
+    await _createAjusteInventarioTable(db);
 
     // Compras
     await db.execute('''

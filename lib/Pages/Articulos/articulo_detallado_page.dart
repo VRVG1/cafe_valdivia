@@ -8,6 +8,7 @@ import 'package:cafe_valdivia/Components/loading_view.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/Pages/Articulos/editar_articulo_page.dart';
 import 'package:cafe_valdivia/Pages/Articulos/unidad_medida_nombre.dart';
+import 'package:cafe_valdivia/Pages/Inventario/ajuste_inventario_page.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/theme/stock_nivel.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
@@ -22,7 +23,6 @@ class ArticuloDetalladoPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
     final asyncArticulo = debugOverride(
       ref,
       'articulo_detalle',
@@ -33,6 +33,24 @@ class ArticuloDetalladoPage extends ConsumerWidget {
       appBar: AppBarDetalles<Articulo>(
         title: "Articulo",
         hasMenu: true,
+        extraActions: [
+          IconButton(
+            tooltip: 'Ajustar stock',
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: () {
+              final articulo = asyncArticulo.asData?.value;
+              if (articulo?.id != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        AjusteInventarioPage(articulo: articulo!),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
         onPrimaryPressed: () {
           final articulo = asyncArticulo.asData?.value;
           if (articulo != null) {

@@ -162,4 +162,97 @@ void main() {
       expect(nombres.where((nombre) => nombre == 'stock_minimo'), hasLength(1));
     });
   });
+
+  group('migración de inventario a la versión 20', () {
+    late Database database;
+
+    setUp(() async {
+      // Esquema de la versión 19: aún no existe el historial de ajustes.
+      database = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 19,
+          singleInstance: false,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE Articulo (
+                id_articulo INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                stock REAL DEFAULT 0.0,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.insert('Articulo', {
+              'id_articulo': 1,
+              'nombre': 'Harina',
+              'stock': 5.0,
+              'activo': 1,
+            });
+          },
+        ),
+      );
+    });
+
+    tearDown(() async {
+      if (database.isOpen) await database.close();
+    });
+
+    test('crea la tabla de ajustes y permite registrar historial', () async {
+      await DatabaseHelper().testOnUpgrade(database, 19, 20);
+
+      final columnas = await database.rawQuery(
+        'PRAGMA table_info(Ajuste_Inventario)',
+      );
+      final nombres = columnas.map((fila) => fila['name']).toSet();
+      expect(
+        nombres,
+        containsAll([
+          'id_ajuste',
+          'id_articulo',
+          'tipo',
+          'cantidad',
+          'stock_anterior',
+          'stock_nuevo',
+          'nota',
+          'fecha',
+        ]),
+      );
+
+      final id = await database.insert('Ajuste_Inventario', {
+        'id_articulo': 1,
+        'tipo': 'MERMA',
+        'cantidad': -1.5,
+        'stock_anterior': 5.0,
+        'stock_nuevo': 3.5,
+        'fecha': '2026-04-01T10:00:00.000Z',
+        'activo': 1,
+      });
+      expect(id, greaterThan(0));
+
+      const tiposInvalidos = 'CONTEO_FISICO_INVALIDO';
+      await expectLater(
+        database.insert('Ajuste_Inventario', {
+          'id_articulo': 1,
+          'tipo': tiposInvalidos,
+          'cantidad': -1.0,
+          'stock_anterior': 3.5,
+          'stock_nuevo': 2.5,
+          'fecha': '2026-04-01T11:00:00.000Z',
+          'activo': 1,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
+
+    test('se puede volver a ejecutar sin fallar', () async {
+      await DatabaseHelper().testOnUpgrade(database, 19, 20);
+      await DatabaseHelper().testOnUpgrade(database, 19, 20);
+
+      final tablas = await database.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name = 'Ajuste_Inventario'",
+      );
+      expect(tablas, hasLength(1));
+    });
+  });
 }
