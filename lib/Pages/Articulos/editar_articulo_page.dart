@@ -29,6 +29,7 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
   late final TextEditingController _nombreController;
   late final TextEditingController _costoUnitarioController;
   late final TextEditingController _stockController;
+  late final TextEditingController _stockMinimoController;
   UnidadMedida? _selectedUnidadMedidad;
   bool _isLoading = false;
   bool _initialized = false;
@@ -40,6 +41,7 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
   late String _initialNombre;
   late double _initialCostoUnitario;
   late double _initialStock;
+  late double _initialStockMinimo;
   late int _initialUnidadMedida;
 
   @override
@@ -55,11 +57,15 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
     _stockController = TextEditingController(
       text: widget.articulo.stock.toString(),
     );
+    _stockMinimoController = TextEditingController(
+      text: widget.articulo.stockMinimo.toString(),
+    );
 
     _initialDescripcion = widget.articulo.descripcion ?? '';
     _initialNombre = widget.articulo.nombre;
     _initialCostoUnitario = widget.articulo.costoUnitario;
     _initialStock = widget.articulo.stock;
+    _initialStockMinimo = widget.articulo.stockMinimo;
     _initialUnidadMedida = widget.articulo.idUnidad;
   }
 
@@ -68,6 +74,7 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
         _descripcionController.text != _initialDescripcion ||
         _costoUnitarioController.text != _initialCostoUnitario.toString() ||
         (_debugStock && _stockController.text != _initialStock.toString()) ||
+        _stockMinimoController.text != _initialStockMinimo.toString() ||
         (_selectedUnidadMedidad?.id ?? _initialUnidadMedida) !=
             _initialUnidadMedida;
   }
@@ -78,6 +85,7 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
     _nombreController.dispose();
     _costoUnitarioController.dispose();
     _stockController.dispose();
+    _stockMinimoController.dispose();
     super.dispose();
   }
 
@@ -92,6 +100,9 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
       stock: _debugStock
           ? (double.tryParse(_stockController.text) ?? widget.articulo.stock)
           : widget.articulo.stock,
+      stockMinimo:
+          double.tryParse(_stockMinimoController.text) ??
+          widget.articulo.stockMinimo,
       idUnidad: unidadFinal.id!,
     );
 
@@ -211,6 +222,21 @@ class EditarArticuloPageState extends ConsumerState<EditarArticuloPage> {
                       label: "Costo Unitario",
                       controller: _costoUnitarioController,
                       icon: Icons.attach_money_rounded,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                      label: "Stock mínimo (0 = sin alerta)",
+                      controller: _stockMinimoController,
+                      icon: Icons.warning_amber_rounded,
+                      textInputType: TextInputType.number,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final parsed = double.tryParse(value);
+                        if (parsed == null || parsed < 0) {
+                          return 'Ingrese un valor numérico (0 o mayor)';
+                        }
+                        return null;
+                      },
                     ),
                     if (_debugStock) ...[
                       const SizedBox(height: 16),

@@ -3,6 +3,7 @@ import 'package:cafe_valdivia/core/models/venta.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/models/rango_fechas.dart';
 import 'package:cafe_valdivia/core/utils/logger.dart';
+import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:cafe_valdivia/providers/providers.dart';
@@ -24,6 +25,8 @@ class VentaNotifier extends _$VentaNotifier {
         .registrarNuevaVenta(venta: venta, detallesVenta: detallesVenta);
     if (!ref.mounted) return result;
     ref.invalidateSelf();
+    // La venta descontó stock, por lo que hay que recalcular las alertas.
+    ref.invalidate(articuloProviderProvider);
     await future;
     return result;
   }

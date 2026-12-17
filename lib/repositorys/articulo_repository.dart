@@ -72,6 +72,20 @@ class ArticuloRepository extends BaseRepository<Articulo> {
     );
   }
 
+  /// Artículos activos que llegaron a su umbral de stock mínimo.
+  ///
+  /// Solo se consideran los que tienen un mínimo configurado (`> 0`) y se
+  /// ordenan por la proporción stock/mínimo para mostrar primero los más
+  /// críticos.
+  Future<List<Articulo>> getArticulosConStockBajo() async {
+    final rows = await dbHelper.query(
+      tableName,
+      where: 'activo = 1 AND stock_minimo > 0 AND stock <= stock_minimo',
+      orderBy: 'stock / stock_minimo ASC, nombre ASC',
+    );
+    return rows.map(fromJson).toList();
+  }
+
   Future<List<Articulo>> getAllInsumos() async {
     return getAll(
       where: 'tipo = ? OR tipo = ?',

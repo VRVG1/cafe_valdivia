@@ -14,6 +14,7 @@ abstract class Articulo with _$Articulo {
     @JsonKey(name: 'costo_unitario') required double costoUnitario,
     @JsonKey(name: 'precio_venta') required double precioVenta,
     required double stock,
+    @JsonKey(name: 'stock_minimo') @Default(0.0) double stockMinimo,
     @IntToBoolConverter() @Default(true) bool activo,
     @JsonKey(name: 'deleted_at') DateTime? deletedAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,

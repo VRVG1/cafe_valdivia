@@ -3,6 +3,7 @@ import 'package:cafe_valdivia/core/models/orden_produccion_consumo.dart';
 import 'package:cafe_valdivia/core/models/tipo_busqueda.dart';
 import 'package:cafe_valdivia/core/utils/db_error_handler.dart';
 import 'package:cafe_valdivia/core/utils/logger.dart';
+import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:cafe_valdivia/providers/providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -30,6 +31,8 @@ class OrdenProduccionNotifier extends _$OrdenProduccionNotifier {
         .registrarOrdenProduccion(orden: orden, consumos: consumos);
     if (!ref.mounted) return result;
     ref.invalidateSelf();
+    // La orden consumió insumos y generó producto: cambia el stock de ambos.
+    ref.invalidate(articuloProviderProvider);
     await future;
     return result;
   }
@@ -38,6 +41,7 @@ class OrdenProduccionNotifier extends _$OrdenProduccionNotifier {
     await ref.read(ordenProduccionRepositoryProvider).update(orden);
     if (!ref.mounted) return;
     ref.invalidateSelf();
+    ref.invalidate(articuloProviderProvider);
     await future;
   }
 
@@ -45,6 +49,7 @@ class OrdenProduccionNotifier extends _$OrdenProduccionNotifier {
     await ref.read(ordenProduccionRepositoryProvider).delete(id);
     if (!ref.mounted) return;
     ref.invalidateSelf();
+    ref.invalidate(articuloProviderProvider);
     await future;
   }
 }

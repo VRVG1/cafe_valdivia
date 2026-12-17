@@ -23,6 +23,7 @@ class AgregarArticuloPageState extends ConsumerState<AgregarArticuloPage> {
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _costoUnitarioController =
       TextEditingController();
+  final TextEditingController _stockMinimoController = TextEditingController();
   UnidadMedida? _selectedUnidadMedidad;
   String tipoSeleccionado = ArticuloTipo.insumo.value;
 
@@ -40,6 +41,7 @@ class AgregarArticuloPageState extends ConsumerState<AgregarArticuloPage> {
     _descripcionController.dispose();
     _nombreController.dispose();
     _costoUnitarioController.dispose();
+    _stockMinimoController.dispose();
     super.dispose();
   }
 
@@ -54,6 +56,7 @@ class AgregarArticuloPageState extends ConsumerState<AgregarArticuloPage> {
       costoUnitario: double.tryParse(_costoUnitarioController.text) ?? 0.0,
       precioVenta: 0.0,
       stock: 0.0,
+      stockMinimo: double.tryParse(_stockMinimoController.text) ?? 0.0,
       tipo: ArticuloTipo.fromValue(tipoSeleccionado),
     );
     create<Articulo>(
@@ -208,6 +211,21 @@ class AgregarArticuloPageState extends ConsumerState<AgregarArticuloPage> {
                   }
                   if (numero < 0) {
                     return 'El costo no puede ser negativo';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              AppBuildTextField(
+                text: "Stock mínimo (0 = sin alerta)",
+                textInputType: TextInputType.number,
+                controller: _stockMinimoController,
+                icon: Icons.warning_amber_rounded,
+                customValidator: (value) {
+                  if (value == null || value.trim().isEmpty) return null;
+                  final numero = double.tryParse(value);
+                  if (numero == null || numero < 0) {
+                    return 'Ingrese un número válido (0 o mayor)';
                   }
                   return null;
                 },

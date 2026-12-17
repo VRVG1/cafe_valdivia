@@ -562,5 +562,64 @@ void main() {
       },
       timeout: const Timeout(Duration(minutes: 1)),
     );
+
+    test(
+      'getArticulosConStockBajo ignora artículos sin mínimo, normales e inactivos',
+      () async {
+        await articuloRepository.create(
+          Articulo(
+            nombre: 'Sin mínimo',
+            tipo: ArticuloTipo.insumo,
+            idUnidad: 1,
+            costoUnitario: 1,
+            precioVenta: 2,
+            stock: 1,
+          ),
+        );
+        await articuloRepository.create(
+          Articulo(
+            nombre: 'Con mínimo normal',
+            tipo: ArticuloTipo.insumo,
+            idUnidad: 1,
+            costoUnitario: 1,
+            precioVenta: 2,
+            stock: 20,
+            stockMinimo: 10,
+          ),
+        );
+        await articuloRepository.create(
+          Articulo(
+            nombre: 'Con mínimo bajo',
+            tipo: ArticuloTipo.insumo,
+            idUnidad: 1,
+            costoUnitario: 1,
+            precioVenta: 2,
+            stock: 8,
+            stockMinimo: 10,
+          ),
+        );
+        final idInactivo = await articuloRepository.create(
+          Articulo(
+            nombre: 'Inactivo con mínimo bajo',
+            tipo: ArticuloTipo.insumo,
+            idUnidad: 1,
+            costoUnitario: 1,
+            precioVenta: 2,
+            stock: 2,
+            stockMinimo: 10,
+          ),
+        );
+        await articuloRepository.dbHelper.update(
+          'Articulo',
+          {'activo': 0},
+          where: 'id_articulo = ?',
+          whereArgs: [idInactivo],
+        );
+
+        final bajos = await articuloRepository.getArticulosConStockBajo();
+
+        expect(bajos.map((a) => a.nombre), ['Con mínimo bajo']);
+      },
+    );
   });
 }

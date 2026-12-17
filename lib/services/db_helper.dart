@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   /// Versión actual del esquema. Se usa también al validar/importar copias.
-  static const int schemaVersion = 18;
+  static const int schemaVersion = 19;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -62,7 +62,18 @@ class DatabaseHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldversion, int newVersion) async {
-    if (oldversion < 6) {
+    // v19 se agrega antes de cualquier migración que recree vistas: desde v7
+    // esas vistas ya consultan `stock_minimo`.
+    if (newVersion >= 19) {
+      await _agregarColumnaSiFalta(
+        db,
+        'Articulo',
+        'stock_minimo',
+        'REAL NOT NULL DEFAULT 0',
+      );
+    }
+
+    if (oldversion < 6 && newVersion >= 6) {
       final tablas = [
         'Unidad_Medida',
         'Cliente',
@@ -90,38 +101,38 @@ class DatabaseHelper {
       }
     }
 
-    if (oldversion < 7) {
+    if (oldversion < 7 && newVersion >= 7) {
       await _recreateViews(db);
     }
 
-    if (oldversion < 8) {
+    if (oldversion < 8 && newVersion >= 8) {
       await _createDeleteProtectionTriggers(db);
     }
 
-    if (oldversion < 9) {
+    if (oldversion < 9 && newVersion >= 9) {
       await _recreateViews(db);
     }
 
-    if (oldversion < 10) {
+    if (oldversion < 10 && newVersion >= 10) {
       await _recreateViews(db);
     }
 
-    if (oldversion < 11) {
+    if (oldversion < 11 && newVersion >= 11) {
       await _recreateViews(db);
     }
 
-    if (oldversion < 12) {
+    if (oldversion < 12 && newVersion >= 12) {
       await _recreateViews(db);
     }
 
     // La etiqueta del mes ahora se genera en Dart (core/utils/meses.dart).
-    if (oldversion < 13) {
+    if (oldversion < 13 && newVersion >= 13) {
       await _recreateViews(db);
     }
 
     // Abonos parciales de ventas: tabla nueva, vista de saldos y backfill de
     // las ventas que ya estaban marcadas como pagadas.
-    if (oldversion < 14) {
+    if (oldversion < 14 && newVersion >= 14) {
       await _createAbonoVentaTable(db);
       await _recreateViews(db);
       await _backfillAbonosVenta(db);
@@ -129,24 +140,29 @@ class DatabaseHelper {
 
     // El saldo de la venta se expone en la vista detallada para poder filtrar
     // y pintar las ventas pendientes en la lista.
-    if (oldversion < 15) {
+    if (oldversion < 15 && newVersion >= 15) {
       await _recreateViews(db);
     }
 
     // Caja: conteo de efectivo por denominación, cuentas digitales y cierres
     // guardados por día.
-    if (oldversion < 16) {
+    if (oldversion < 16 && newVersion >= 16) {
       await _createCajaTables(db);
     }
 
     // Caja: fondo inicial, bloqueo de cierres y movimientos de efectivo.
-    if (oldversion < 17) {
+    if (oldversion < 17 && newVersion >= 17) {
       await _actualizarCajaV17(db);
     }
 
     // Caja contable: motivo de diferencia y método de pago en abonos/ventas.
-    if (oldversion < 18) {
+    if (oldversion < 18 && newVersion >= 18) {
       await _actualizarCajaV18(db);
+    }
+
+    // Inventario: umbral de stock mínimo configurable por artículo.
+    if (oldversion < 19 && newVersion >= 19) {
+      await _actualizarInventarioV19(db);
     }
   }
 
@@ -205,6 +221,20 @@ class DatabaseHelper {
       'id_cuenta',
       'INTEGER REFERENCES Cuenta_Digital(id_cuenta)',
     );
+  }
+
+  /// Agrega el umbral de stock mínimo y actualiza las vistas de inventario para
+  /// que el estado del stock use el valor configurado por artículo en lugar
+  /// del umbral fijo anterior.
+  Future<void> _actualizarInventarioV19(Database db) async {
+    await _agregarColumnaSiFalta(
+      db,
+      'Articulo',
+      'stock_minimo',
+      'REAL NOT NULL DEFAULT 0',
+    );
+    await _createArticulosCompletosView(db);
+    await _createInventarioStockView(db);
   }
 
   Future<void> _agregarColumnaSiFalta(
@@ -395,10 +425,15 @@ class DatabaseHelper {
     await _createViews(db);
   }
 
-  Future<void> _createViews(Database db) async {
+  /// Vista de artículos con su umbral de stock mínimo.
+  ///
+  /// Se separa del resto de vistas para poder actualizarla en la migración v19
+  /// sin depender de que existan todas las demás tablas.
+  Future<void> _createArticulosCompletosView(Database db) async {
+    await db.execute('DROP VIEW IF EXISTS v_articulos_completos');
     await db.execute('''
-  CREATE VIEW IF NOT EXISTS v_articulos_completos AS
-  SELECT 
+  CREATE VIEW v_articulos_completos AS
+  SELECT
     a.id_articulo,
     a.nombre AS articulo,
     a.descripcion,
@@ -406,11 +441,42 @@ class DatabaseHelper {
     a.costo_unitario,
     a.precio_venta,
     a.stock,
+    a.stock_minimo,
     um.nombre AS unidad_medida
   FROM Articulo a
   JOIN Unidad_Medida um ON a.id_unidad = um.id_unidad
   WHERE a.activo = 1 AND um.activo = 1;
 ''');
+  }
+
+  /// Vista de inventario: el estado `BAJO` usa el mínimo de cada artículo.
+  Future<void> _createInventarioStockView(Database db) async {
+    await db.execute('DROP VIEW IF EXISTS v_inventario_stock');
+    await db.execute('''
+  CREATE VIEW v_inventario_stock AS
+  SELECT
+    a.id_articulo,
+    a.nombre,
+    a.descripcion,
+    a.tipo,
+    a.stock,
+    a.stock_minimo,
+    um.nombre AS unidad,
+    a.costo_unitario,
+    (a.stock * a.costo_unitario) AS valor_inventario,
+    CASE
+      WHEN a.stock <= 0 THEN 'SIN STOCK'
+      WHEN a.stock_minimo > 0 AND a.stock <= a.stock_minimo THEN 'BAJO'
+      ELSE 'OK'
+    END AS estado_stock
+  FROM Articulo a
+  JOIN Unidad_Medida um ON a.id_unidad = um.id_unidad
+  WHERE a.activo = 1 AND um.activo = 1
+''');
+  }
+
+  Future<void> _createViews(Database db) async {
+    await _createArticulosCompletosView(db);
 
     await db.execute('''
   CREATE VIEW IF NOT EXISTS v_compras_resumen AS
@@ -561,26 +627,7 @@ class DatabaseHelper {
   WHERE v.activo = 1 AND cl.activo = 1 AND dv.activo = 1 AND a.activo = 1
 ''');
 
-    await db.execute('''
-  CREATE VIEW IF NOT EXISTS v_inventario_stock AS
-  SELECT 
-    a.id_articulo,
-    a.nombre,
-    a.descripcion,
-    a.tipo,
-    a.stock,
-    um.nombre AS unidad,
-    a.costo_unitario,
-    (a.stock * a.costo_unitario) AS valor_inventario,
-    CASE 
-      WHEN a.stock <= 0 THEN 'SIN STOCK'
-      WHEN a.stock < 10 THEN 'BAJO'   -- ajusta el umbral según tu negocio
-      ELSE 'OK'
-    END AS estado_stock
-  FROM Articulo a
-  JOIN Unidad_Medida um ON a.id_unidad = um.id_unidad
-  WHERE a.activo = 1 AND um.activo = 1
-''');
+    await _createInventarioStockView(db);
 
     await db.execute('''
   CREATE VIEW IF NOT EXISTS v_consumo_insumos_periodo AS
@@ -1064,6 +1111,7 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
     costo_unitario REAL DEFAULT 0.0,
     precio_venta REAL DEFAULT 0.0,
     stock REAL DEFAULT 0.0,
+    stock_minimo REAL NOT NULL DEFAULT 0,
     activo INTEGER DEFAULT 1,
     deleted_at TIMESTAMP DEFAULT NULL,
     updated_at TIMESTAMP DEFAULT NULL,

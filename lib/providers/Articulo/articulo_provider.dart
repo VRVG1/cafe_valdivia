@@ -1,4 +1,5 @@
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/providers/providers.dart';
@@ -90,3 +91,14 @@ Future<List<Articulo>> productosEIntermedioProvider(Ref ref) async {
       .getAllProductosIntermedisoProductos();
   return articulos;
 }
+
+/// Artículos activos que alcanzaron el umbral de stock mínimo configurado.
+///
+/// Se define sin `@riverpod` para no tener que ejecutar `build_runner` y
+/// sobrescribir el archivo generado. Se refresca automáticamente cuando
+/// `articuloProvider` se invalida al crear/editar/eliminar artículos.
+final articulosStockBajoProvider = FutureProvider<List<Articulo>>((ref) async {
+  ref.watch(articuloProviderProvider);
+  final repo = ref.watch(articulosRepositoryProvider);
+  return repo.getArticulosConStockBajo();
+});

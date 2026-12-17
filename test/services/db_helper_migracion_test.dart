@@ -81,4 +81,85 @@ void main() {
       expect(nombres.where((nombre) => nombre == 'bloqueada'), hasLength(1));
     });
   });
+
+  group('migración de inventario a la versión 19', () {
+    late Database database;
+
+    setUp(() async {
+      // Esquema de la versión 18: Articulo no tiene stock_minimo y la vista de
+      // inventario usa el umbral fijo de 10.
+      database = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 18,
+          singleInstance: false,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE Unidad_Medida (
+                id_unidad INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Articulo (
+                id_articulo INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                descripcion TEXT,
+                tipo TEXT NOT NULL DEFAULT 'INSUMO',
+                id_unidad INTEGER NOT NULL,
+                costo_unitario REAL DEFAULT 0.0,
+                precio_venta REAL DEFAULT 0.0,
+                stock REAL DEFAULT 0.0,
+                activo INTEGER DEFAULT 1,
+                deleted_at TIMESTAMP DEFAULT NULL,
+                updated_at TIMESTAMP DEFAULT NULL
+              )
+            ''');
+            await db.insert('Unidad_Medida', {
+              'id_unidad': 1,
+              'nombre': 'Kilogramos',
+              'activo': 1,
+            });
+            await db.insert('Articulo', {
+              'id_articulo': 1,
+              'nombre': 'Harina',
+              'tipo': 'INSUMO',
+              'id_unidad': 1,
+              'stock': 5.0,
+              'activo': 1,
+            });
+          },
+        ),
+      );
+    });
+
+    tearDown(() async {
+      if (database.isOpen) await database.close();
+    });
+
+    test('agrega stock_minimo y la vista usa el umbral configurado', () async {
+      await DatabaseHelper().testOnUpgrade(database, 18, 19);
+
+      final columnas = await database.rawQuery('PRAGMA table_info(Articulo)');
+      final nombres = columnas.map((fila) => fila['name']).toSet();
+      expect(nombres, contains('stock_minimo'));
+
+      await database.execute(
+        'UPDATE Articulo SET stock_minimo = 10 WHERE id_articulo = 1',
+      );
+      final filas = await database.query('v_inventario_stock');
+      expect(filas.single['estado_stock'], 'BAJO');
+      expect(filas.single['stock_minimo'], 10.0);
+    });
+
+    test('se puede volver a ejecutar sin duplicar columnas', () async {
+      await DatabaseHelper().testOnUpgrade(database, 18, 19);
+      await DatabaseHelper().testOnUpgrade(database, 18, 19);
+
+      final columnas = await database.rawQuery('PRAGMA table_info(Articulo)');
+      final nombres = columnas.map((fila) => fila['name']).toList();
+      expect(nombres.where((nombre) => nombre == 'stock_minimo'), hasLength(1));
+    });
+  });
 }

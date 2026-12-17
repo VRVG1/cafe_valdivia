@@ -15,6 +15,7 @@ _Articulo _$ArticuloFromJson(Map<String, dynamic> json) => _Articulo(
   costoUnitario: (json['costo_unitario'] as num).toDouble(),
   precioVenta: (json['precio_venta'] as num).toDouble(),
   stock: (json['stock'] as num).toDouble(),
+  stockMinimo: (json['stock_minimo'] as num?)?.toDouble() ?? 0.0,
   activo: json['activo'] == null
       ? true
       : const IntToBoolConverter().fromJson((json['activo'] as num).toInt()),
@@ -35,6 +36,7 @@ Map<String, dynamic> _$ArticuloToJson(_Articulo instance) => <String, dynamic>{
   'costo_unitario': instance.costoUnitario,
   'precio_venta': instance.precioVenta,
   'stock': instance.stock,
+  'stock_minimo': instance.stockMinimo,
   'activo': const IntToBoolConverter().toJson(instance.activo),
   'deleted_at': instance.deletedAt?.toIso8601String(),
   'updated_at': instance.updatedAt?.toIso8601String(),

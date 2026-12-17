@@ -14,9 +14,10 @@ abstract final class StockColores {
 
 /// Nivel de alerta de stock de un artículo.
 ///
-/// Se calcula a partir del porcentaje de stock que el artículo tiene respecto
-/// al stock máximo manual de su familia (ver `Almacen` en
-/// `lib/Pages/Home/almacen.dart`).
+/// En el almacén se calcula a partir del porcentaje de stock que el artículo
+/// tiene respecto al stock máximo manual de su familia (ver `Almacen` en
+/// `lib/Pages/Home/almacen.dart`). En el resto de pantallas se usa el mínimo
+/// configurable de cada artículo con [NivelStock.desdeMinimo].
 enum NivelStock {
   /// Desde 40% del stock máximo manual: se muestra en verde.
   normal,
@@ -29,6 +30,18 @@ enum NivelStock {
 
   /// Sin stock: aviso visual rojo oscuro de peligro.
   sinStock;
+
+  /// Calcula el nivel a partir del stock mínimo configurado para el artículo.
+  ///
+  /// Si no hay mínimo configurado (`<= 0`) se considera normal. Con mínimo,
+  /// la mitad del umbral o menos es crítico y el umbral completo es aviso.
+  static NivelStock desdeMinimo(double stock, double stockMinimo) {
+    if (stock <= 0) return NivelStock.sinStock;
+    if (stockMinimo <= 0) return NivelStock.normal;
+    if (stock <= stockMinimo / 2) return NivelStock.critico;
+    if (stock <= stockMinimo) return NivelStock.advertencia;
+    return NivelStock.normal;
+  }
 
   /// True cuando el nivel requiere algún tipo de aviso en pantalla.
   bool get requiereAviso => this != NivelStock.normal;

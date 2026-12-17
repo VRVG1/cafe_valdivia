@@ -9,6 +9,7 @@ import 'package:cafe_valdivia/Components/loading_view.dart';
 import 'package:cafe_valdivia/Pages/Articulos/editar_articulo_page.dart';
 import 'package:cafe_valdivia/Pages/Articulos/unidad_medida_nombre.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
+import 'package:cafe_valdivia/core/theme/stock_nivel.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
@@ -91,8 +92,26 @@ class ProductoDetallePage extends ConsumerWidget {
                   ),
                   DetailElement(
                     icon: Icon(Icons.inventory_rounded),
-                    title: Text("Stock"),
-                    description: Text(producto.stock.toString()),
+                    title: Text("Stock / mínimo"),
+                    description: Text(
+                      '${producto.stock} / ${producto.stockMinimo}',
+                    ),
+                  ),
+                  DetailElement(
+                    icon: Icon(
+                      NivelStock.desdeMinimo(
+                            producto.stock,
+                            producto.stockMinimo,
+                          ).icono(Theme.of(context).colorScheme) ??
+                          Icons.check_circle_outline_rounded,
+                    ),
+                    title: Text("Estado de stock"),
+                    description: Text(
+                      NivelStock.desdeMinimo(
+                        producto.stock,
+                        producto.stockMinimo,
+                      ).etiqueta,
+                    ),
                   ),
                   DetailElement(
                     icon: Icon(Icons.balance_rounded),

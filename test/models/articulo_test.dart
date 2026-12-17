@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Articulo', () {
-
     final articuloJson = <String, dynamic>{
       'id_articulo': 1,
       'nombre': 'Harina de trigo',
@@ -13,6 +12,7 @@ void main() {
       'costo_unitario': 12.50,
       'precio_venta': 18.00,
       'stock': 150.0,
+      'stock_minimo': 20.0,
     };
 
     final articulo = Articulo(
@@ -24,8 +24,8 @@ void main() {
       costoUnitario: 12.50,
       precioVenta: 18.00,
       stock: 150.0,
+      stockMinimo: 20.0,
     );
-
 
     test('debe crearse correctamente con todos los campos', () {
       expect(articulo.id, 1);
@@ -36,6 +36,19 @@ void main() {
       expect(articulo.costoUnitario, 12.50);
       expect(articulo.precioVenta, 18.00);
       expect(articulo.stock, 150.0);
+      expect(articulo.stockMinimo, 20.0);
+    });
+
+    test('stockMinimo por defecto es 0 cuando no se configura', () {
+      const sinMinimo = Articulo(
+        nombre: 'Sal',
+        tipo: ArticuloTipo.insumo,
+        idUnidad: 1,
+        costoUnitario: 5.0,
+        precioVenta: 8.0,
+        stock: 20.0,
+      );
+      expect(sinMinimo.stockMinimo, 0.0);
     });
 
     test('debe permitir descripcion nula', () {
@@ -49,7 +62,6 @@ void main() {
       );
       expect(articuloSinDesc.descripcion, isNull);
     });
-
 
     test('debe deserializarse correctamente desde JSON', () {
       final result = Articulo.fromJson(articuloJson);
@@ -86,7 +98,6 @@ void main() {
       );
     });
 
-
     test('debe serializarse correctamente a JSON', () {
       final json = articulo.toJson();
 
@@ -97,6 +108,7 @@ void main() {
       expect(json['costo_unitario'], 12.50);
       expect(json['precio_venta'], 18.00);
       expect(json['stock'], 150.0);
+      expect(json['stock_minimo'], 20.0);
     });
 
     test('debe crear claves nulas en JSON (comportamiento por defecto)', () {
@@ -115,7 +127,6 @@ void main() {
       expect(json.containsKey('descripcion'), isTrue);
     });
 
-
     test('dos instancias con mismos valores deben ser iguales', () {
       final otro = Articulo.fromJson(articuloJson);
       expect(articulo, otro);
@@ -127,7 +138,6 @@ void main() {
       expect(articulo, isNot(distinto));
     });
 
-
     test('copyWith debe crear una copia modificada sin mutar el original', () {
       final modificado = articulo.copyWith(
         nombre: 'Harina integral',
@@ -136,7 +146,6 @@ void main() {
 
       expect(modificado.nombre, 'Harina integral');
       expect(modificado.stock, 200.0);
-
 
       expect(articulo.nombre, 'Harina de trigo');
       expect(articulo.stock, 150.0);
@@ -151,7 +160,6 @@ void main() {
         expect(sinDesc.descripcion, isNull);
       },
     );
-
 
     group('ArticuloTipo', () {
       test('debe tener los 3 valores correctos', () {
