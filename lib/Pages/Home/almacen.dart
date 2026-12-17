@@ -11,11 +11,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Sección del Home que muestra una tabla con los artículos de café del
-/// almacén.
+/// almacén y las alertas de stock de los insumos.
 ///
-/// La tabla muestra únicamente las familias indicadas en [_familias]. El
-/// porcentaje de cada artículo se calcula contra el stock máximo manual de su
-/// familia (100%), y ese porcentaje define el aviso visual
+/// Las familias indicadas en [_familias] se clasifican por el porcentaje de su
+/// stock máximo manual (100%). Además se agregan los insumos que no pertenecen
+/// a una familia pero cuyo stock está en o por debajo de su mínimo configurado,
+/// o que no tienen stock. En ambos casos el aviso visual es
 /// (normal / poco stock / crítico / sin stock).
 class Almacen extends ConsumerWidget {
   const Almacen({super.key});
@@ -62,7 +63,7 @@ class Almacen extends ConsumerWidget {
             children: [
               Expanded(child: seccionEtiqueta("Almacén", cs)),
               Text(
-                "Artículos de café",
+                "Artículos e insumos",
                 style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
@@ -82,11 +83,20 @@ class Almacen extends ConsumerWidget {
   }
 
   Widget _tabla(ColorScheme cs, TextTheme tt, List<Articulo> articulos) {
-    final familias = articulos
-        .where((a) => _familia(a.nombre) != null)
-        .toList();
+    final familias = <Articulo>[];
+    final alertas = <Articulo>[];
 
-    if (familias.isEmpty) {
+    for (final articulo in articulos) {
+      if (_familia(articulo.nombre) != null) {
+        familias.add(articulo);
+      } else if (_nivelDesdeMinimo(articulo).requiereAviso) {
+        // Insumos sin familia configurada: se incluyen solo si alcanzaron su
+        // mínimo o no tienen stock, para no llenar la tabla con artículos sanos.
+        alertas.add(articulo);
+      }
+    }
+
+    if (familias.isEmpty && alertas.isEmpty) {
       return ErrorView(message: "No hay artículos en el almacén.");
     }
 
@@ -105,36 +115,92 @@ class Almacen extends ConsumerWidget {
 
     // ============ ORDEN DE LOS ARTÍCULOS ============
     // Cambia aquí el criterio de ordenamiento de la tabla.
-    // 1. Los artículos sin stock van primero.
-    // 2. Después, por porcentaje de stock ascendente (los más críticos arriba).
-    // 3. A igual porcentaje, se ordenan alfabéticamente por nombre.
+    // 1. Los artículos sin stock van primero, después los críticos y los que
+    //    tienen poco stock.
+    // 2. Dentro de cada nivel, primero las alertas por mínimo y luego las
+    //    familias, ordenadas por porcentaje ascendente y nombre.
+    alertas.sort((a, b) => a.nombre.compareTo(b.nombre));
     familias.sort((a, b) {
-      final aSinStock = a.stock <= 0;
-      final bSinStock = b.stock <= 0;
-      if (aSinStock != bSinStock) return aSinStock ? -1 : 1;
-
       final pa = porcentajes[a.nombre]!;
       final pb = porcentajes[b.nombre]!;
       if (pa != pb) return pa.compareTo(pb);
-
       return a.nombre.compareTo(b.nombre);
     });
 
-    final items = familias.map((a) {
-      final porcentaje = porcentajes[a.nombre]!;
-      final nivel = _nivel(a.stock, porcentaje);
-      return <String, dynamic>{
-        'producto': a.nombre,
-        'nota': '${porcentaje.round()}% · ${nivel.etiqueta}',
-        'nivel': nivel,
-        'cantidad': _numero(a.stock),
-        'precio': moneda(a.costoUnitario),
-        'total': moneda(a.stock * a.costoUnitario),
-      };
-    }).toList();
+    final items = <Map<String, dynamic>>[
+      for (final a in alertas) _filaAlerta(a),
+      for (final a in familias)
+        _filaFamilia(
+          a,
+          porcentajes[a.nombre]!,
+          _nivel(a.stock, porcentajes[a.nombre]!),
+        ),
+    ];
 
-    return tableResume(cs, tt, items, ["Artículo", "Stock", "Costo", "Total"]);
+    // Orden estable por nivel de aviso: conserva el orden anterior dentro de
+    // cada grupo (familias por porcentaje, alertas por nombre).
+    final ordenadas = items.asMap().entries.toList()
+      ..sort((a, b) {
+        final pa = _prioridad(a.value['nivel'] as NivelStock);
+        final pb = _prioridad(b.value['nivel'] as NivelStock);
+        if (pa != pb) return pa.compareTo(pb);
+        return a.key.compareTo(b.key);
+      });
+
+    return tableResume(cs, tt, ordenadas.map((e) => e.value).toList(), [
+      "Artículo",
+      "Stock",
+      "Costo",
+      "Total",
+    ]);
   }
+
+  /// Fila de una familia: el aviso se calcula contra su máximo manual.
+  Map<String, dynamic> _filaFamilia(
+    Articulo articulo,
+    double porcentaje,
+    NivelStock nivel,
+  ) {
+    return <String, dynamic>{
+      'producto': articulo.nombre,
+      'nota': '${porcentaje.round()}% · ${nivel.etiqueta}',
+      'nivel': nivel,
+      'cantidad': _numero(articulo.stock),
+      'precio': moneda(articulo.costoUnitario),
+      'total': moneda(articulo.stock * articulo.costoUnitario),
+    };
+  }
+
+  /// Fila de un insumo con alerta por su stock mínimo configurado.
+  Map<String, dynamic> _filaAlerta(Articulo articulo) {
+    final nivel = _nivelDesdeMinimo(articulo);
+    return <String, dynamic>{
+      'producto': articulo.nombre,
+      'nota': 'Mín ${_numero(articulo.stockMinimo)} · ${nivel.etiqueta}',
+      'nivel': nivel,
+      'cantidad': _numero(articulo.stock),
+      'precio': moneda(articulo.costoUnitario),
+      'total': moneda(articulo.stock * articulo.costoUnitario),
+    };
+  }
+
+  /// Prioridad de ordenamiento de los avisos (los más graves primero).
+  int _prioridad(NivelStock nivel) {
+    switch (nivel) {
+      case NivelStock.sinStock:
+        return 0;
+      case NivelStock.critico:
+        return 1;
+      case NivelStock.advertencia:
+        return 2;
+      case NivelStock.normal:
+        return 3;
+    }
+  }
+
+  /// Aviso según el stock mínimo configurado para el insumo.
+  NivelStock _nivelDesdeMinimo(Articulo articulo) =>
+      NivelStock.desdeMinimo(articulo.stock, articulo.stockMinimo);
 
   /// Clasifica el artículo según su porcentaje de stock contra el máximo
   /// manual de su familia.

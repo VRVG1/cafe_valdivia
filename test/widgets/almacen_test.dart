@@ -18,27 +18,25 @@ Articulo _articulo(String nombre, double stock) => Articulo(
 );
 
 void main() {
-  testWidgets('la tabla del almacen muestra solo las familias de cafe', (
+  testWidgets('la tabla del almacen muestra solo las familias configuradas', (
     WidgetTester tester,
   ) async {
     final articulos = [
-      _articulo('Cafe molido medio', 0),
-      _articulo('Cafe molido oscuro', 15.342),
-      _articulo('Cafe verde calidad buena', 1293),
-      _articulo('Cafe verde calidad premium', 1262),
-      _articulo('Cafe verde Calidad Basura', 481),
-      _articulo('Cafe pergamino', 0),
-      _articulo('Cafe bola pinto', 0),
-      _articulo('Cafe tostado medio', 0),
-      _articulo('cafe tostado oscuro', 0),
       _articulo('Bolita', 1850),
       _articulo('Bolsa Cuarto', 50),
       _articulo('Bolsa Medio', 100),
       _articulo('Bolsa Kilo', 25),
-      // No debe aparecer: el genérico "Bolsas" no es una familia configurada.
-      _articulo('Bolsas', 1717),
-      _articulo('Cafe cereza', 3739),
       _articulo('Cordoba', 40681),
+      _articulo('Cafe cereza', 3739),
+      _articulo('Cafe verde', 1293),
+      _articulo('cafe molido', 5),
+      _articulo('cafe tostado', 0),
+      _articulo('pergamino', 0),
+      // No deben aparecer: la coincidencia con la familia es por nombre
+      // exacto (sin distinguir mayúsculas), no por fragmento.
+      _articulo('Cafe molido medio', 15),
+      _articulo('Cafe verde calidad buena', 1293),
+      _articulo('Bolsas', 1717),
       _articulo('Salario', 132),
     ];
 
@@ -58,25 +56,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Las familias pedidas si aparecen.
-    expect(find.text('Cafe molido medio'), findsOneWidget);
-    expect(find.text('Cafe molido oscuro'), findsOneWidget);
-    expect(find.text('Cafe verde calidad buena'), findsOneWidget);
-    expect(find.text('Cafe verde calidad premium'), findsOneWidget);
-    expect(find.text('Cafe verde Calidad Basura'), findsOneWidget);
-    expect(find.text('Cafe pergamino'), findsOneWidget);
-    expect(find.text('Cafe bola pinto'), findsOneWidget);
-    expect(find.text('Cafe tostado medio'), findsOneWidget);
-    expect(find.text('cafe tostado oscuro'), findsOneWidget);
+    // Las familias configuradas sí aparecen.
     expect(find.text('Bolita'), findsOneWidget);
     expect(find.text('Bolsa Cuarto'), findsOneWidget);
     expect(find.text('Bolsa Medio'), findsOneWidget);
     expect(find.text('Bolsa Kilo'), findsOneWidget);
+    expect(find.text('Cordoba'), findsOneWidget);
+    expect(find.text('Cafe cereza'), findsOneWidget);
+    expect(find.text('Cafe verde'), findsOneWidget);
+    expect(find.text('cafe molido'), findsOneWidget);
+    expect(find.text('cafe tostado'), findsOneWidget);
+    expect(find.text('pergamino'), findsOneWidget);
 
-    // Las demas familias no aparecen.
+    // Los nombres que no coinciden exactamente con una familia no aparecen.
+    expect(find.text('Cafe molido medio'), findsNothing);
+    expect(find.text('Cafe verde calidad buena'), findsNothing);
     expect(find.text('Bolsas'), findsNothing);
-    expect(find.text('Cafe cereza'), findsNothing);
-    expect(find.text('Cordoba'), findsNothing);
     expect(find.text('Salario'), findsNothing);
   });
 
@@ -84,11 +79,11 @@ void main() {
     'el porcentaje se calcula contra el maximo manual de cada familia',
     (WidgetTester tester) async {
       final articulos = [
-        _articulo('Cafe verde calidad buena', 5000), // 50% del maximo (10,000)
-        _articulo('Cafe verde calidad premium', 3000), // 30% -> advertencia
-        _articulo('Cafe verde Calidad Basura', 1000), // 10% -> critico
-        _articulo('Cafe molido oscuro', 5), // 50% del maximo (10)
-        _articulo('Cafe molido medio', 0), // sin stock
+        _articulo('Cafe verde', 150), // 50% del maximo (300)
+        _articulo('Bolita', 100), // 50% del maximo (200)
+        _articulo('cafe molido', 3), // 30% -> advertencia
+        _articulo('Bolsa Kilo', 5), // 10% -> critico
+        _articulo('Cordoba', 0), // sin stock
       ];
 
       await tester.pumpWidget(
@@ -107,7 +102,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // Los dos articulos a la mitad de su maximo manual quedan al 50%.
       expect(find.text('50% · Stock normal'), findsNWidgets(2));
       expect(find.text('30% · Poco stock'), findsOneWidget);
       expect(find.text('10% · Stock crítico'), findsOneWidget);
@@ -119,9 +113,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final articulos = [
-      // El premium tiene mas stock, pero ninguno llega al maximo de 10,000.
-      _articulo('Cafe verde calidad buena', 1000), // 10% -> critico
-      _articulo('Cafe verde calidad premium', 9000), // 90% -> normal
+      _articulo('Cafe verde', 90), // 30% de 300 -> poco stock
+      // Tiene más stock, pero su familia también tiene un máximo mayor.
+      _articulo('Bolita', 190), // 95% de 200 -> normal
     ];
 
     await tester.pumpWidget(
@@ -140,16 +134,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('90% · Stock normal'), findsOneWidget);
-    expect(find.text('10% · Stock crítico'), findsOneWidget);
-    // Ya no se muestra 100% solo por ser el de mayor stock.
+    expect(find.text('95% · Stock normal'), findsOneWidget);
+    expect(find.text('30% · Poco stock'), findsOneWidget);
+    // Ninguno alcanza el 100% de su familia.
     expect(find.text('100% · Stock normal'), findsNothing);
   });
 
   testWidgets('el porcentaje se limita a 100 cuando supera el maximo', (
     WidgetTester tester,
   ) async {
-    final articulos = [_articulo('Cafe verde Calidad Basura', 12000)];
+    final articulos = [_articulo('Cafe verde', 12000)];
 
     await tester.pumpWidget(
       ProviderScope(
@@ -168,17 +162,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('100% · Stock normal'), findsOneWidget);
-    expect(find.text('120% · Stock normal'), findsNothing);
+    expect(find.text('4000% · Stock normal'), findsNothing);
   });
 
   testWidgets('los articulos sin stock van primero', (
     WidgetTester tester,
   ) async {
     final articulos = [
-      _articulo('Cafe verde calidad buena', 1000),
-      _articulo('Cafe verde Calidad Basura', 100),
-      _articulo('Cafe molido medio', 0),
-      _articulo('Cafe tostado medio', 0),
+      _articulo('Cafe verde', 30), // 10% -> critico
+      _articulo('Bolita', 20), // 10% -> critico
+      _articulo('Cordoba', 0), // sin stock
+      _articulo('Bolsa Kilo', 0), // sin stock
     ];
 
     await tester.pumpWidget(
@@ -198,11 +192,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // Los dos sin stock (0%) deben estar antes que el de 10%.
-    final yPosSinStock1 = tester.getTopLeft(find.text('Cafe molido medio')).dy;
-    final yPosSinStock2 = tester.getTopLeft(find.text('Cafe tostado medio')).dy;
-    final yPosCritico = tester
-        .getTopLeft(find.text('Cafe verde Calidad Basura'))
-        .dy;
+    final yPosSinStock1 = tester.getTopLeft(find.text('Cordoba')).dy;
+    final yPosSinStock2 = tester.getTopLeft(find.text('Bolsa Kilo')).dy;
+    final yPosCritico = tester.getTopLeft(find.text('Cafe verde')).dy;
 
     expect(yPosSinStock1, lessThan(yPosCritico));
     expect(yPosSinStock2, lessThan(yPosCritico));
