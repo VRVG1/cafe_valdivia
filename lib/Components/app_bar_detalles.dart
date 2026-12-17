@@ -8,6 +8,7 @@ class AppBarDetalles<T> extends ConsumerWidget implements PreferredSizeWidget {
   final T? model;
   final VoidCallback? onPrimaryPressed;
   final VoidCallback? onDeletePressed;
+  final List<Widget> extraActions;
 
   const AppBarDetalles({
     super.key,
@@ -17,6 +18,7 @@ class AppBarDetalles<T> extends ConsumerWidget implements PreferredSizeWidget {
     this.onDeletePressed,
     this.iconShow = Icons.edit_rounded,
     this.hasMenu = false,
+    this.extraActions = const [],
   });
 
   @override
@@ -35,6 +37,7 @@ class AppBarDetalles<T> extends ConsumerWidget implements PreferredSizeWidget {
       centerTitle: false,
       elevation: 0,
       actions: [
+        ...extraActions,
         // Botón de Edición
         IconButton(
           tooltip: "Editar",

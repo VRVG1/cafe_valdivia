@@ -15,9 +15,11 @@ import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Venta/abono_provider.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
+import 'package:cafe_valdivia/Pages/Venta/venta_recibo_pdf.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
 
 class DetalleVentaPage extends ConsumerWidget {
   const DetalleVentaPage({super.key, required this.id});
@@ -103,8 +105,74 @@ class DetalleVentaPage extends ConsumerWidget {
       }
     }
 
+    Future<void> imprimirRecibo() async {
+      final venta = ventaAsync.asData?.value;
+      if (venta == null) return;
+      final infoVenta = venta['venta'] as Map<String, dynamic>;
+      final detalles = (venta['detalles'] as List<dynamic>? ?? []);
+      final items = <ReciboVentaItem>[
+        for (final d in detalles)
+          ReciboVentaItem(
+            producto: (d['nombre_articulo'] ?? 'Producto').toString(),
+            cantidad: (d['cantidad'] as num?)?.toDouble() ?? double.tryParse('${d['cantidad']}') ?? 0,
+            precio: (d['precio_unitario_venta'] as num?)?.toDouble() ?? double.tryParse('${d['precio_unitario_venta']}') ?? 0,
+            total: (d['subtotal'] as num?)?.toDouble() ?? double.tryParse('${d['subtotal']}') ?? 0,
+          ),
+      ];
+      final saldo = saldoAsync.asData?.value;
+      final double pendiente = (saldo?['saldo'] as num?)?.toDouble() ?? 0;
+      final double abonado = (saldo?['abonado'] as num?)?.toDouble() ?? 0;
+      final String estado = pendiente <= 0
+          ? 'Pagado'
+          : abonado > 0
+              ? 'Abonado parcial'
+              : 'Pendiente';
+      final fechaVenta = DateTime.tryParse('${infoVenta['fecha']}') ?? DateTime.now();
+      final cliente = '${infoVenta['nombre_cliente'] ?? ''} ${infoVenta['apellido_cliente'] ?? ''}'.trim();
+      final abonos = abonosAsync.asData?.value ?? const <AbonoVenta>[];
+      final bytes = await generarReciboVentaPdf(
+        idVenta: (infoVenta['id_venta'] as num?)?.toInt() ?? id,
+        fecha: fechaVenta,
+        cliente: cliente,
+        estado: estado,
+        items: items,
+        total: double.tryParse('${venta['total']}') ?? 0,
+        abonado: abonado,
+        saldo: pendiente,
+        notas: infoVenta['detalles']?.toString(),
+        abonos: [
+          for (final a in abonos)
+            ReciboAbonoItem(
+              fecha: a.fecha,
+              monto: a.monto,
+              nota: a.nota,
+              metodoPago: a.metodoPago,
+            ),
+        ],
+      );
+      await Printing.layoutPdf(
+        name: 'recibo_venta_${(infoVenta['id_venta'] ?? id)}.pdf',
+        onLayout: (_) async => bytes,
+      );
+    }
+
     return Scaffold(
-      appBar: AppBarDetalles<DetalleVenta>(title: "Detalle de Venta"),
+      appBar: AppBarDetalles<DetalleVenta>(
+        title: "Detalle de Venta",
+        extraActions: [
+          IconButton(
+            tooltip: 'Imprimir recibo',
+            icon: const Icon(Icons.print_rounded),
+            onPressed: () async {
+              try {
+                await imprimirRecibo();
+              } catch (e) {
+                mostrarError(e);
+              }
+            },
+          ),
+        ],
+      ),
       body: ventaAsync.when(
         data: (venta) {
           final infoVenta = venta['venta'] as Map<String, dynamic>;

@@ -12,9 +12,11 @@ import 'package:cafe_valdivia/core/utils/detalle_utils.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/core/utils/tranformar_fecha.dart';
 import 'package:cafe_valdivia/providers/Compra/compra_notifier.dart';
+import 'package:cafe_valdivia/Pages/Compras/compra_recibo_pdf.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
 
 class DetalleCompraPage extends ConsumerWidget {
   const DetalleCompraPage({super.key, required this.id});
@@ -40,10 +42,53 @@ class DetalleCompraPage extends ConsumerWidget {
       }
     }
 
+    Future<void> imprimirRecibo() async {
+      final compra = compraAsync.asData?.value;
+      if (compra == null) return;
+      final detalles = (compra['detalles'] as List<dynamic>? ?? []);
+      final items = <ReciboCompraItem>[
+        for (final d in detalles)
+          ReciboCompraItem(
+            producto: (d['nombre_articulo'] ?? 'Producto').toString(),
+            cantidad: (d['cantidad'] as num?)?.toDouble() ?? double.tryParse('${d['cantidad']}') ?? 0,
+            precio: (d['precio_unitario_compra'] as num?)?.toDouble() ?? double.tryParse('${d['precio_unitario_compra']}') ?? 0,
+            total: (d['subtotal'] as num?)?.toDouble() ?? double.tryParse('${d['subtotal']}') ?? 0,
+          ),
+      ];
+      final fechaCompra = DateTime.tryParse('${compra['fecha']}') ?? DateTime.now();
+      final bytes = await generarReciboCompraPdf(
+        idCompra: (compra['id_compra'] as num?)?.toInt() ?? id,
+        fecha: fechaCompra,
+        proveedor: (compra['nombre_proveedor'] ?? '').toString(),
+        estado: (compra['pagado'] == 1) ? 'Pagado' : 'No pagado',
+        items: items,
+        total: double.tryParse('${compra['total']}') ?? 0,
+      );
+      await Printing.layoutPdf(
+        name: 'comprobante_compra_${compra['id_compra'] ?? id}.pdf',
+        onLayout: (_) async => bytes,
+      );
+    }
+
     return Scaffold(
       appBar: AppBarDetalles<DetalleCompra>(
         title: "Detalle de Compra",
         hasMenu: true,
+        extraActions: [
+          IconButton(
+            tooltip: 'Imprimir comprobante',
+            icon: const Icon(Icons.print_rounded),
+            onPressed: () async {
+              try {
+                await imprimirRecibo();
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                }
+              }
+            },
+          ),
+        ],
         onDeletePressed: () {
           mostrarDialogoConfirmacion(
             context: context,
