@@ -1,7 +1,10 @@
 import 'package:cafe_valdivia/core/models/receta.dart';
+import 'package:cafe_valdivia/core/models/receta_costo.dart';
 import 'package:cafe_valdivia/core/models/receta_detalle.dart';
+import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/providers.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'receta_provider.g.dart';
@@ -72,3 +75,17 @@ Future<List<Receta>> recetasFiltrados(Ref ref) async {
   }
   return repo.search(query);
 }
+
+/// Desglose de costos de una receta.
+///
+/// Se define sin `@riverpod` para no reescribir el archivo generado. Se
+/// actualiza al editar recetas o al cambiar el costo de los artículos.
+final recetaCostosProvider = FutureProvider.family<List<RecetaCosto>, int>((
+  ref,
+  recetaId,
+) async {
+  ref.watch(recetaProviderProvider);
+  ref.watch(articuloProviderProvider);
+  final repo = ref.watch(recetaRepositoryProvider);
+  return repo.getCostos(recetaId);
+});

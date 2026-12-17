@@ -8,7 +8,9 @@ import 'package:cafe_valdivia/Components/loading_view.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/Pages/Receta/receta_editar_page.dart';
 import 'package:cafe_valdivia/core/models/receta.dart';
+import 'package:cafe_valdivia/core/models/receta_costo.dart';
 import 'package:cafe_valdivia/core/models/receta_detalle.dart';
+import 'package:cafe_valdivia/core/utils/format_currency.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/Receta/receta_provider.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_providers.dart';
@@ -35,6 +37,11 @@ class RecetaDetallePage extends ConsumerWidget {
       ref,
       'receta_detalles',
       ref.watch(recetaDetallesProvider(recetaId)),
+    );
+    final asyncCostos = debugOverride(
+      ref,
+      'receta_costos',
+      ref.watch(recetaCostosProvider(recetaId)),
     );
     final asyncProductos = debugOverride(
       ref,
@@ -136,6 +143,7 @@ class RecetaDetallePage extends ConsumerWidget {
                           context,
                           ref,
                           detalles,
+                          asyncCostos.asData?.value ?? const <RecetaCosto>[],
                           cs,
                           tt,
                         );
@@ -143,6 +151,42 @@ class RecetaDetallePage extends ConsumerWidget {
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
                       error: (e, _) => Text("Error: $e"),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                DetailsContainer<Receta>(
+                  title: "Costo estimado",
+                  elements: [
+                    asyncCostos.when(
+                      data: (costos) {
+                        if (costos.isEmpty) {
+                          return const Text("Sin costos disponibles");
+                        }
+                        final total = costos.first.costoTotalRecetaEstimado;
+                        final base = receta.cantidad_base;
+                        return Column(
+                          children: [
+                            DetailElement(
+                              icon: const Icon(Icons.calculate_rounded),
+                              title: const Text("Total de la receta"),
+                              description: Text(moneda(total)),
+                            ),
+                            DetailElement(
+                              icon: const Icon(Icons.inventory_2_rounded),
+                              title: const Text("Costo por unidad producida"),
+                              description: Text(
+                                base > 0
+                                    ? moneda(total / base)
+                                    : "Cantidad base inválida",
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                      loading: () => const SkeletonLine(),
+                      error: (_, _) =>
+                          const Text("No se pudo calcular el costo"),
                     ),
                   ],
                 ),
@@ -160,6 +204,7 @@ class RecetaDetallePage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     List<RecetaDetalle> detalles,
+    List<RecetaCosto> costos,
     ColorScheme cs,
     TextTheme tt,
   ) {
@@ -199,10 +244,24 @@ class RecetaDetallePage extends ConsumerWidget {
                 textAlign: TextAlign.right,
               ),
             ),
+            Expanded(
+              flex: 2,
+              child: Text(
+                "Costo",
+                style: tt.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.right,
+              ),
+            ),
           ],
         ),
         const Divider(),
         ...detalles.map((d) {
+          final costosDelComponente = costos
+              .where((c) => c.idComponente == d.idArticulo)
+              .toList();
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
@@ -223,6 +282,16 @@ class RecetaDetallePage extends ConsumerWidget {
                   flex: 1,
                   child: _UnidadNombre(
                     unidadId: d.idUnidad,
+                    textAlign: TextAlign.right,
+                    style: tt.bodyMedium,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    costosDelComponente.isEmpty
+                        ? '-'
+                        : moneda(costosDelComponente.first.costoComponente),
                     textAlign: TextAlign.right,
                     style: tt.bodyMedium,
                   ),
