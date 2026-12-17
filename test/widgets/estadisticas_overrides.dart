@@ -16,6 +16,8 @@ Widget scopeEstadisticas({
   List<Map<String, dynamic>>? historico,
   double unidadesAnio = 0,
   double unidadesHistorico = 0,
+  Map<String, double>? rentabilidad,
+  List<Map<String, dynamic>>? margenProductos,
   required Widget child,
 }) {
   final anioTarget = anio ?? DateTime.now().year;
@@ -137,6 +139,24 @@ Widget scopeEstadisticas({
           {'nombre': 'Luis Lopez', 'num_ventas': 4, 'total': 500.0},
         ],
       ),
+      for (final rango in {
+        semana,
+        mes,
+        RangoFechasUtil.anio(anioTarget),
+        RangoFechasUtil.historico,
+      })
+        resumenRentabilidadProvider(
+          rango,
+        ).overrideWith((ref) async => rentabilidad ?? <String, double>{}),
+      for (final rango in {
+        semana,
+        mes,
+        RangoFechasUtil.anio(anioTarget),
+        RangoFechasUtil.historico,
+      })
+        rentabilidadPorProductoProvider(rango).overrideWith(
+          (ref) async => margenProductos ?? <Map<String, dynamic>>[],
+        ),
     ],
     // fl_chart genera nodos de semántica que, durante animaciones y cambios
     // de scroll, disparan asserts de `parentDataDirty` en modo debug. Estos

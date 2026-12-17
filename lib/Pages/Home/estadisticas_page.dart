@@ -98,6 +98,8 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
     final resumen = _watchResumen();
     final productos = ref.watch(topProductosProvider(rango));
     final clientes = ref.watch(topClientesProvider(rango));
+    final rentabilidad = ref.watch(resumenRentabilidadProvider(rango));
+    final margenProductos = ref.watch(rentabilidadPorProductoProvider(rango));
 
     return Scaffold(
       appBar: AppBar(
@@ -196,6 +198,22 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
                 onRetry: () => ref.invalidate(topClientesProvider(rango)),
               ),
             ),
+            const SizedBox(height: 24),
+            Padding(
+              padding: AppPadding.hMd,
+              child: seccionEtiqueta('Utilidad real por producto', cs),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: AppPadding.hMd,
+              child: _utilidadReal(
+                rango,
+                rentabilidad,
+                margenProductos,
+                cs,
+                tt,
+              ),
+            ),
           ],
         ),
       ),
@@ -246,6 +264,8 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
     ref.invalidate(unidadesVendidasProvider(rango));
     ref.invalidate(topProductosProvider(rango));
     ref.invalidate(topClientesProvider(rango));
+    ref.invalidate(resumenRentabilidadProvider(rango));
+    ref.invalidate(rentabilidadPorProductoProvider(rango));
   }
 
   Future<void> _exportarPdf(RangoFechas rango) async {
@@ -254,6 +274,12 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
       final productos = await ref.read(topProductosProvider(rango).future);
       final clientes = await ref.read(topClientesProvider(rango).future);
       final detalle = await _obtenerDetalle(rango);
+      final utilidad = await ref.read(
+        resumenRentabilidadProvider(rango).future,
+      );
+      final margenPorProducto = await ref.read(
+        rentabilidadPorProductoProvider(rango).future,
+      );
 
       final bytes = await generarReporteEstadisticasPdf(
         tituloPeriodo: _tituloPeriodo(),
@@ -269,6 +295,8 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
         detalleFilas: detalle.$1,
         detalleHeaders: detalle.$2,
         detalleTitulo: detalle.$3,
+        resumenRentabilidad: utilidad,
+        rentabilidadProductos: margenPorProducto,
       );
 
       await Printing.layoutPdf(
@@ -368,7 +396,8 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
   };
 
   String _subtituloPeriodo(RangoFechas rango) {
-    if (_periodo == PeriodoEstadistica.historico) return 'Todos los movimientos registrados';
+    if (_periodo == PeriodoEstadistica.historico)
+      return 'Todos los movimientos registrados';
     if (_periodo == PeriodoEstadistica.ano) return 'Año $_anio';
     final ini = DateTime.tryParse(rango.fechaInicio);
     final fin = DateTime.tryParse(rango.fechaFin);
@@ -377,18 +406,21 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
       return '${nombreMes[0].toUpperCase()}${nombreMes.substring(1)} (${DateFormat('dd/MM/yyyy').format(ini)} al ${DateFormat('dd/MM/yyyy').format(fin ?? ini)})';
     }
     final f = DateFormat('dd/MM/yyyy');
-    if (ini == null || fin == null) return '${rango.fechaInicio} - ${rango.fechaFin}';
+    if (ini == null || fin == null)
+      return '${rango.fechaInicio} - ${rango.fechaFin}';
     return '${f.format(ini)} al ${f.format(fin)}';
   }
 
   String _slugPeriodo() => switch (_periodo) {
-    PeriodoEstadistica.semana => 'semanal_${DateFormat('yyyyMMdd').format(DateTime.now())}',
-    PeriodoEstadistica.mes => 'mensual_${DateFormat('yyyy_MM').format(DateTime.now())}',
+    PeriodoEstadistica.semana =>
+      'semanal_${DateFormat('yyyyMMdd').format(DateTime.now())}',
+    PeriodoEstadistica.mes =>
+      'mensual_${DateFormat('yyyy_MM').format(DateTime.now())}',
     PeriodoEstadistica.ano => 'anual_$_anio',
     PeriodoEstadistica.historico => 'historico',
   };
 
-    String _formatearFechaCorta(String iso) {
+  String _formatearFechaCorta(String iso) {
     final d = DateTime.tryParse(iso);
     if (d == null) return iso;
     return DateFormat('dd/MM/yyyy').format(d);
@@ -566,6 +598,103 @@ class _EstadisticasPageState extends ConsumerState<EstadisticasPage> {
       error: (error, stack) => ErrorView(
         message: 'No se pudieron cargar las estadísticas',
         onRetry: () => _recargar(_rangoActual()),
+      ),
+    );
+  }
+
+  /// Muestra el margen calculado con el costo de cada venta, no con la
+  /// diferencia entre ventas y compras del periodo.
+  Widget _utilidadReal(
+    RangoFechas rango,
+    AsyncValue<Map<String, double>> resumen,
+    AsyncValue<List<Map<String, dynamic>>> productos,
+    ColorScheme cs,
+    TextTheme tt,
+  ) {
+    final combinado = _combinar(
+      resumen,
+      productos,
+      (r, p) => (resumen: r, productos: p),
+    );
+
+    return combinado.when(
+      data: (data) {
+        final ingreso = data.resumen['ingreso'] ?? 0;
+        final costo = data.resumen['costo'] ?? 0;
+        final ganancia = data.resumen['ganancia'] ?? 0;
+        final margen = ingreso > 0 ? ganancia * 100 / ingreso : 0.0;
+        final historicas = data.resumen['conCostoHistorico'] ?? 0;
+        final lineas = data.resumen['lineas'] ?? 0;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            cartaResume(
+              grandTotal: 0,
+              cs: cs,
+              children: [
+                if (lineas == 0)
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Sin ventas registradas en el periodo'),
+                  )
+                else ...[
+                  resumenFila(
+                    label: 'Ingreso por ventas',
+                    value: moneda(ingreso),
+                    cs: cs,
+                  ),
+                  resumenFila(
+                    label: 'Costo de lo vendido',
+                    value: moneda(costo),
+                    cs: cs,
+                  ),
+                  resumenFila(
+                    label: 'Ganancia bruta',
+                    value: moneda(ganancia),
+                    isTotal: true,
+                    valueColor: ganancia < 0 ? cs.error : cs.primary,
+                    cs: cs,
+                  ),
+                  resumenFila(
+                    label: 'Margen sobre ventas',
+                    value: '${margen.toStringAsFixed(2)}%',
+                    cs: cs,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      lineas == historicas
+                          ? 'Calculado con el costo guardado al vender'
+                          : '${historicas.toStringAsFixed(0)} de ${lineas.toStringAsFixed(0)} líneas usan el costo guardado; el resto usa el costo actual',
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (data.productos.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ...data.productos.map(
+                (producto) => resumenFila(
+                  label:
+                      '${producto['nombre'] ?? 'Producto'} '
+                      '(${_cantidad(valorNumerico(producto['cantidad']))})',
+                  value:
+                      '${moneda(valorNumerico(producto['ganancia']))} · '
+                      '${valorNumerico(producto['margen_porcentaje']).toStringAsFixed(2)}%',
+                  cs: cs,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, stack) => ErrorView(
+        message: 'No se pudo calcular la utilidad',
+        onRetry: () => _recargar(rango),
       ),
     );
   }

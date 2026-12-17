@@ -142,4 +142,48 @@ void main() {
     // 600 de ventas − 180 de compras = 420.
     expect(find.text(r'$420.00'), findsWidgets);
   });
+
+  testWidgets('muestra la utilidad calculada con el costo de la venta', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      scopeEstadisticas(
+        semana: semana,
+        mes: mes,
+        rentabilidad: {
+          'ingreso': 200.0,
+          'costo': 120.0,
+          'ganancia': 80.0,
+          'conCostoHistorico': 1.0,
+          'lineas': 1.0,
+        },
+        margenProductos: [
+          {
+            'nombre': 'Cafe Claro',
+            'cantidad': 2.0,
+            'ganancia': 80.0,
+            'margen_porcentaje': 40.0,
+          },
+        ],
+        child: const MaterialApp(
+          home: EstadisticasPage(foco: TipoMovimiento.ventas),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await irAlFinal(tester);
+
+    expect(find.text('UTILIDAD REAL POR PRODUCTO'), findsOneWidget);
+    expect(find.text('Costo de lo vendido'), findsOneWidget);
+    expect(find.text(r'$120.00'), findsWidgets);
+    expect(find.text('Ganancia bruta'), findsOneWidget);
+    expect(find.text('Margen sobre ventas'), findsOneWidget);
+    expect(find.text('40.00%'), findsWidgets);
+    expect(
+      find.text('Calculado con el costo guardado al vender'),
+      findsOneWidget,
+    );
+    expect(find.text('Cafe Claro (2)'), findsOneWidget);
+  });
 }
