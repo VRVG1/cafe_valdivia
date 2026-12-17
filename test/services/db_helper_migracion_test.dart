@@ -255,4 +255,145 @@ void main() {
       expect(tablas, hasLength(1));
     });
   });
+
+  group('migración de utilidad a la versión 21', () {
+    late Database database;
+
+    setUp(() async {
+      // Esquema de la versión 20: Detalle_Venta aún no guarda el costo de la
+      // venta y la vista de rentabilidad usa el costo actual del artículo.
+      database = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 20,
+          singleInstance: false,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE Unidad_Medida (
+                id_unidad INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Articulo (
+                id_articulo INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                id_unidad INTEGER NOT NULL,
+                costo_unitario REAL DEFAULT 0,
+                precio_venta REAL DEFAULT 0,
+                stock REAL DEFAULT 0,
+                stock_minimo REAL NOT NULL DEFAULT 0,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Cliente (
+                id_cliente INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                apellido TEXT NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Venta (
+                id_venta INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_cliente INTEGER NOT NULL,
+                fecha TEXT NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Detalle_Venta (
+                id_detalle_venta INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_venta INTEGER NOT NULL,
+                id_articulo INTEGER NOT NULL,
+                cantidad REAL NOT NULL,
+                precio_unitario_venta REAL NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.insert('Unidad_Medida', {
+              'id_unidad': 1,
+              'nombre': 'Kilogramos',
+              'activo': 1,
+            });
+            await db.insert('Articulo', {
+              'id_articulo': 1,
+              'nombre': 'Café',
+              'id_unidad': 1,
+              'costo_unitario': 8.0,
+              'precio_venta': 20.0,
+              'stock': 10.0,
+              'activo': 1,
+            });
+            await db.insert('Cliente', {
+              'id_cliente': 1,
+              'nombre': 'Ana',
+              'apellido': 'Pérez',
+              'activo': 1,
+            });
+            await db.insert('Venta', {
+              'id_venta': 1,
+              'id_cliente': 1,
+              'fecha': '2026-04-15T10:00:00.000Z',
+              'activo': 1,
+            });
+            await db.insert('Detalle_Venta', {
+              'id_detalle_venta': 1,
+              'id_venta': 1,
+              'id_articulo': 1,
+              'cantidad': 2.0,
+              'precio_unitario_venta': 20.0,
+              'activo': 1,
+            });
+          },
+        ),
+      );
+    });
+
+    tearDown(() async {
+      if (database.isOpen) await database.close();
+    });
+
+    test(
+      'agrega la columna y las ventas viejas usan el costo actual',
+      () async {
+        await DatabaseHelper().testOnUpgrade(database, 20, 21);
+
+        final columnas = await database.rawQuery(
+          'PRAGMA table_info(Detalle_Venta)',
+        );
+        final nombres = columnas.map((fila) => fila['name']).toList();
+        expect(nombres.where((n) => n == 'costo_unitario_venta'), hasLength(1));
+
+        final filas = await database.query('v_rentabilidad_ventas');
+        expect(filas, hasLength(1));
+        expect(filas.first['costo_unitario'], 8.0);
+        expect(filas.first['costo_historico'], 0);
+        expect(filas.first['ganancia_neta'], 24.0);
+      },
+    );
+
+    test('usa el costo guardado cuando está disponible', () async {
+      await DatabaseHelper().testOnUpgrade(database, 20, 21);
+      await database.update('Detalle_Venta', {'costo_unitario_venta': 5.0});
+
+      final filas = await database.query('v_rentabilidad_ventas');
+      expect(filas.first['costo_unitario'], 5.0);
+      expect(filas.first['costo_historico'], 1);
+      expect(filas.first['ganancia_neta'], 30.0);
+    });
+
+    test('se puede volver a ejecutar sin duplicar la columna', () async {
+      await DatabaseHelper().testOnUpgrade(database, 20, 21);
+      await DatabaseHelper().testOnUpgrade(database, 20, 21);
+
+      final columnas = await database.rawQuery(
+        'PRAGMA table_info(Detalle_Venta)',
+      );
+      final nombres = columnas.map((fila) => fila['name']).toList();
+      expect(nombres.where((n) => n == 'costo_unitario_venta'), hasLength(1));
+    });
+  });
 }

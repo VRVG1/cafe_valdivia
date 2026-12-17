@@ -150,6 +150,64 @@ class MovimientoRepository {
     return _aDouble(filas.first['total']);
   }
 
+  /// Resumen de utilidad del rango, calculado con el costo guardado en cada
+  /// venta (o el costo actual del artículo en ventas anteriores a la v21).
+  ///
+  /// A diferencia de `ventas - compras`, este valor no considera las compras
+  /// del periodo: mide el margen de lo que efectivamente se vendió.
+  Future<Map<String, double>> resumenRentabilidad({
+    required RangoFechas rango,
+  }) async {
+    final db = await dbHelper.database;
+    final filas = await db.rawQuery(
+      '''
+    SELECT IFNULL(SUM(ingreso), 0) AS ingreso,
+           IFNULL(SUM(costo_estimado), 0) AS costo,
+           IFNULL(SUM(ganancia_neta), 0) AS ganancia,
+           IFNULL(SUM(CASE WHEN costo_historico = 1 THEN 1 ELSE 0 END), 0) AS con_costo_historico,
+           COUNT(*) AS lineas
+    FROM v_rentabilidad_ventas
+    WHERE date(fecha) BETWEEN ? AND ?
+  ''',
+      [rango.fechaInicio, rango.fechaFin],
+    );
+    final fila = filas.first;
+    return {
+      'ingreso': _aDouble(fila['ingreso']),
+      'costo': _aDouble(fila['costo']),
+      'ganancia': _aDouble(fila['ganancia']),
+      'conCostoHistorico': _aDouble(fila['con_costo_historico']),
+      'lineas': _aDouble(fila['lineas']),
+    };
+  }
+
+  /// Detalle de margen por producto dentro de [rango].
+  Future<List<Map<String, dynamic>>> rentabilidadPorProducto({
+    required RangoFechas rango,
+    int limite = 10,
+  }) async {
+    final db = await dbHelper.database;
+    return db.rawQuery(
+      '''
+    SELECT id_articulo,
+           articulo AS nombre,
+           SUM(cantidad) AS cantidad,
+           SUM(ingreso) AS ingreso,
+           SUM(costo_estimado) AS costo,
+           SUM(ganancia_neta) AS ganancia,
+           CASE WHEN SUM(ingreso) > 0
+             THEN ROUND(SUM(ganancia_neta) * 100.0 / SUM(ingreso), 2)
+             ELSE 0 END AS margen_porcentaje
+    FROM v_rentabilidad_ventas
+    WHERE date(fecha) BETWEEN ? AND ?
+    GROUP BY id_articulo, articulo
+    ORDER BY ingreso DESC
+    LIMIT ?
+  ''',
+      [rango.fechaInicio, rango.fechaFin, limite],
+    );
+  }
+
   static int _aInt(dynamic valor) {
     if (valor is num) return valor.toInt();
     return int.tryParse(valor?.toString() ?? '') ?? 0;

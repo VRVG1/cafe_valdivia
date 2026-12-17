@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   /// Versión actual del esquema. Se usa también al validar/importar copias.
-  static const int schemaVersion = 20;
+  static const int schemaVersion = 21;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -70,6 +70,17 @@ class DatabaseHelper {
         'Articulo',
         'stock_minimo',
         'REAL NOT NULL DEFAULT 0',
+      );
+    }
+
+    // v21 se agrega antes de cualquier migración que recree vistas: la vista
+    // de rentabilidad ya consulta `costo_unitario_venta` desde esta versión.
+    if (newVersion >= 21) {
+      await _agregarColumnaSiFalta(
+        db,
+        'Detalle_Venta',
+        'costo_unitario_venta',
+        'REAL DEFAULT NULL',
       );
     }
 
@@ -169,6 +180,12 @@ class DatabaseHelper {
     if (oldversion < 20 && newVersion >= 20) {
       await _actualizarInventarioV20(db);
     }
+
+    // Utilidad: la rentabilidad usa el costo guardado al vender, con fallback
+    // al costo actual para las ventas anteriores a esta migración.
+    if (oldversion < 21 && newVersion >= 21) {
+      await _recreateViews(db);
+    }
   }
 
   /// Agrega los campos y la tabla incorporados en la versión 17 de la caja.
@@ -196,12 +213,7 @@ class DatabaseHelper {
 
   /// Agrega campos para cuadrar caja por método de pago y justificar diferencias.
   Future<void> _actualizarCajaV18(Database db) async {
-    await _agregarColumnaSiFalta(
-      db,
-      'Caja',
-      'motivo_diferencia',
-      'TEXT',
-    );
+    await _agregarColumnaSiFalta(db, 'Caja', 'motivo_diferencia', 'TEXT');
     await _agregarColumnaSiFalta(
       db,
       'Abono_Venta',
@@ -644,15 +656,18 @@ class DatabaseHelper {
     v.fecha,
     cl.nombre || ' ' || cl.apellido AS cliente,
     a.nombre AS articulo,
+    dv.id_articulo,
     dv.cantidad,
     dv.precio_unitario_venta,
-    a.costo_unitario,
+    a.costo_unitario AS costo_unitario_actual,
+    COALESCE(dv.costo_unitario_venta, a.costo_unitario) AS costo_unitario,
+    CASE WHEN dv.costo_unitario_venta IS NULL THEN 0 ELSE 1 END AS costo_historico,
     (dv.cantidad * dv.precio_unitario_venta) AS ingreso,
-    (dv.cantidad * a.costo_unitario) AS costo_estimado,
-    (dv.cantidad * dv.precio_unitario_venta) - (dv.cantidad * a.costo_unitario) AS ganancia_neta,
+    (dv.cantidad * COALESCE(dv.costo_unitario_venta, a.costo_unitario)) AS costo_estimado,
+    (dv.cantidad * dv.precio_unitario_venta) - (dv.cantidad * COALESCE(dv.costo_unitario_venta, a.costo_unitario)) AS ganancia_neta,
     CASE 
       WHEN (dv.cantidad * dv.precio_unitario_venta) > 0 
-      THEN ROUND(((dv.cantidad * dv.precio_unitario_venta) - (dv.cantidad * a.costo_unitario)) * 100.0 / (dv.cantidad * dv.precio_unitario_venta), 2)
+      THEN ROUND(((dv.cantidad * dv.precio_unitario_venta) - (dv.cantidad * COALESCE(dv.costo_unitario_venta, a.costo_unitario))) * 100.0 / (dv.cantidad * dv.precio_unitario_venta), 2)
       ELSE 0 
     END AS margen_porcentaje
   FROM Venta v
@@ -1211,6 +1226,7 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
     id_articulo INTEGER NOT NULL,
     cantidad REAL NOT NULL CHECK(cantidad > 0),
     precio_unitario_venta REAL NOT NULL,
+    costo_unitario_venta REAL DEFAULT NULL,
     activo INTEGER DEFAULT 1,
     deleted_at TIMESTAMP DEFAULT NULL,
     updated_at TIMESTAMP DEFAULT NULL,

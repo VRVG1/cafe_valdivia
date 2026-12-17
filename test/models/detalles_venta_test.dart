@@ -18,6 +18,7 @@ void main() {
       'id_articulo': 20,
       'cantidad': 3.0,
       'precio_unitario_venta': 15.50,
+      'costo_unitario_venta': null,
       'activo': true,
       'deleted_at': null,
       'updated_at': null,
@@ -31,6 +32,11 @@ void main() {
     test('toJson crea el mapa correcto', () {
       final toJson = detalleVenta.toJson();
       expect(toJson, detalleVentaJson);
+    });
+
+    test('serializa el costo histórico cuando está presente', () {
+      final conCosto = detalleVenta.copyWith(costoUnitarioVenta: 7.5);
+      expect(conCosto.toJson()['costo_unitario_venta'], 7.5);
     });
 
     test('copyWith crea una copia con valores actualizados', () {
@@ -90,7 +96,6 @@ void main() {
       test('subTotalFormateado retorna el string correcto', () {
         expect(detalleVenta.subTotalFormateado, '46.50');
       });
-
     });
   });
 }

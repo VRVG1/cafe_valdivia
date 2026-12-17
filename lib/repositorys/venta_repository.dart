@@ -4,8 +4,11 @@ import 'package:cafe_valdivia/core/models/converters.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/models/venta.dart';
 import 'package:cafe_valdivia/core/utils/exceptions.dart';
+import 'package:cafe_valdivia/repositorys/articulo_repository.dart';
 import 'package:cafe_valdivia/repositorys/base_repository.dart';
 import 'package:cafe_valdivia/repositorys/cliente_repository.dart';
+import 'package:cafe_valdivia/repositorys/receta_repository.dart';
+import 'package:cafe_valdivia/repositorys/unidad_medida_repository.dart';
 import 'package:cafe_valdivia/services/db_helper.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -20,8 +23,20 @@ class VentaRepository extends BaseRepository<Venta> {
   String get entityName => 'Venta';
 
   final ClienteRepository clienteRepo;
+  final ArticuloRepository articuloRepo;
+  final RecetaRepository recetaRepo;
 
-  VentaRepository(this.dbHelper, this.clienteRepo);
+  /// Los repositorios de costo son opcionales para no romper los call sites
+  /// existentes; se crean a partir de [dbHelper] cuando no se inyectan.
+  VentaRepository(
+    this.dbHelper,
+    this.clienteRepo, {
+    ArticuloRepository? articuloRepo,
+    RecetaRepository? recetaRepo,
+  }) : articuloRepo =
+           articuloRepo ??
+           ArticuloRepository(dbHelper, UnidadMedidaRepository(dbHelper)),
+       recetaRepo = recetaRepo ?? RecetaRepository(dbHelper);
 
   @override
   Venta fromJson(Map<String, dynamic> map) => Venta.fromJson(map);
@@ -94,10 +109,48 @@ class VentaRepository extends BaseRepository<Venta> {
     return porArticulo.values.toList();
   }
 
+  /// Costo unitario que se guarda con la venta.
+  ///
+  /// Si el producto tiene una receta activa con componentes, se usa el costo
+  /// estimado de esa receta por unidad producida. Si no, se usa el
+  /// `costo_unitario` vigente del artículo. Guardar el valor evita que una
+  /// compra posterior cambie la utilidad de ventas ya realizadas.
+  Future<double> costoUnitarioAlVender(int articuloId) async {
+    final db = await dbHelper.database;
+    final recetas = await db.query(
+      'Receta',
+      columns: ['id_receta'],
+      where: 'id_articulo_producto = ? AND activo = 1',
+      whereArgs: [articuloId],
+      orderBy: 'id_receta DESC',
+    );
+
+    for (final receta in recetas) {
+      final idReceta = receta['id_receta'] as int?;
+      if (idReceta == null) continue;
+      final costoReceta = await recetaRepo.getCostoUnitarioProducto(idReceta);
+      if (costoReceta != null) return costoReceta;
+    }
+
+    final articulo = await articuloRepo.getById(articuloId);
+    return articulo.costoUnitario;
+  }
+
   Future<int> registrarNuevaVenta({
     required Venta venta,
     required List<DetalleVenta> detallesVenta,
   }) async {
+    // Se calcula fuera de la transacción: las consultas de costo usan la
+    // conexión principal y dentro de una transacción de escritura podrían
+    // bloquearse.
+    final detalles = _consolidarDetalles(detallesVenta);
+    final costos = <int, double>{};
+    for (final detalle in detalles) {
+      costos[detalle.idArticulo] = await costoUnitarioAlVender(
+        detalle.idArticulo,
+      );
+    }
+
     return await dbHelper.transaction<int>((txn) async {
       final ventaMap = sanitizeMapForDb(venta.toJson());
       ventaMap['activo'] = 1;
@@ -108,11 +161,13 @@ class VentaRepository extends BaseRepository<Venta> {
         conflictAlgorithm: ConflictAlgorithm.rollback,
       );
 
-      for (final DetalleVenta detalle in _consolidarDetalles(detallesVenta)) {
+      for (final DetalleVenta detalle in detalles) {
         final Map<String, dynamic> copyDetalleVenta = sanitizeMapForDb(
           detalle.toJson(),
         );
         copyDetalleVenta['id_venta'] = ventaId;
+        copyDetalleVenta['costo_unitario_venta'] =
+            costos[detalle.idArticulo] ?? 0;
 
         await txn.insert(
           'Detalle_Venta',
