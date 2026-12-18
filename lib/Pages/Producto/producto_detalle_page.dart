@@ -11,6 +11,7 @@ import 'package:cafe_valdivia/Pages/Articulos/unidad_medida_nombre.dart';
 import 'package:cafe_valdivia/Pages/Inventario/ajuste_inventario_page.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/theme/stock_nivel.dart';
+import 'package:cafe_valdivia/core/utils/precio_distribuidor.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
 import 'package:flutter/material.dart';
@@ -106,6 +107,13 @@ class ProductoDetallePage extends ConsumerWidget {
                     title: Text("Precio de Venta"),
                     description: Text(
                       "\$${producto.precioVenta.toStringAsFixed(2)}",
+                    ),
+                  ),
+                  DetailElement(
+                    icon: Icon(Icons.local_shipping_rounded),
+                    title: Text("Precio distribuidor"),
+                    description: Text(
+                      "\$${precioDistribuidor(producto).toStringAsFixed(2)}",
                     ),
                   ),
                   DetailElement(

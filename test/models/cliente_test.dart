@@ -17,6 +17,7 @@ void main() {
       'apellido': 'Pérez',
       'telefono': '123456789',
       'email': 'juan.perez@example.com',
+      'es_distribuidor': 0,
       'activo': 1,
       'deleted_at': null,
       'updated_at': null,

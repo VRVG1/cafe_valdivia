@@ -48,21 +48,26 @@ class EditarClienteDetalladoState
   late String _initialApellido;
   late String _initialTelefono;
   late String _initialEmail;
+  late bool _esDistribuidor;
+  late bool _initialEsDistribuidor;
 
   @override
   void initState() {
     super.initState();
     _initialNombre = widget.cliente.nombre;
-    _initialApellido = widget.cliente.apellido ?? '';
+    _initialApellido = widget.cliente.apellido;
     _initialTelefono = widget.cliente.telefono.toString();
     _initialEmail = widget.cliente.email ?? '';
+    _esDistribuidor = widget.cliente.esDistribuidor;
+    _initialEsDistribuidor = widget.cliente.esDistribuidor;
   }
 
   bool get _isDirty {
     return _nombreController.text != _initialNombre ||
         _apellidoController.text != _initialApellido ||
         _telefonoController.text != _initialTelefono ||
-        _emailController.text != _initialEmail;
+        _emailController.text != _initialEmail ||
+        _esDistribuidor != _initialEsDistribuidor;
   }
 
   @override
@@ -133,6 +138,7 @@ class EditarClienteDetalladoState
       apellido: apellido,
       telefono: telefono,
       email: email,
+      esDistribuidor: _esDistribuidor,
     );
 
     try {
@@ -223,6 +229,15 @@ class EditarClienteDetalladoState
                   label: "Email",
                   icon: Icons.email_rounded,
                   controller: _emailController,
+                ),
+                const SizedBox(height: 24),
+                SwitchListTile(
+                  title: const Text("Cliente distribuidor"),
+                  subtitle: const Text(
+                    "Aplica el precio especial de distribuidor al vender",
+                  ),
+                  value: _esDistribuidor,
+                  onChanged: (value) => setState(() => _esDistribuidor = value),
                 ),
               ],
             ),

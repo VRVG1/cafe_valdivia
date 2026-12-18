@@ -33,7 +33,7 @@ final class CompraNotifierProvider
   CompraNotifier create() => CompraNotifier();
 }
 
-String _$compraNotifierHash() => r'b40b28e8e726f19f35a28f4f844063b79a78fce2';
+String _$compraNotifierHash() => r'b27260770190c3b3cff5d17b6088725bcb49f340';
 
 abstract class _$CompraNotifier
     extends $AsyncNotifier<List<Map<String, dynamic>>> {

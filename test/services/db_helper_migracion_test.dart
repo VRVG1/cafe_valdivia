@@ -396,4 +396,130 @@ void main() {
       expect(nombres.where((n) => n == 'costo_unitario_venta'), hasLength(1));
     });
   });
+
+  group('migración de distribuidores a la versión 22', () {
+    late Database database;
+
+    setUp(() async {
+      database = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 21,
+          singleInstance: false,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE Unidad_Medida (
+                id_unidad INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Articulo (
+                id_articulo INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                descripcion TEXT,
+                tipo TEXT NOT NULL DEFAULT 'PRODUCTO',
+                id_unidad INTEGER NOT NULL,
+                costo_unitario REAL DEFAULT 0,
+                precio_venta REAL DEFAULT 0,
+                stock REAL DEFAULT 0,
+                stock_minimo REAL NOT NULL DEFAULT 0,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Cliente (
+                id_cliente INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                apellido TEXT NOT NULL,
+                telefono TEXT,
+                email TEXT,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Venta (
+                id_venta INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_cliente INTEGER NOT NULL,
+                fecha TEXT NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE Detalle_Venta (
+                id_detalle_venta INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_venta INTEGER NOT NULL,
+                id_articulo INTEGER NOT NULL,
+                cantidad REAL NOT NULL,
+                precio_unitario_venta REAL NOT NULL,
+                activo INTEGER DEFAULT 1
+              )
+            ''');
+            await db.insert('Unidad_Medida', {
+              'id_unidad': 1,
+              'nombre': 'Kilogramos',
+              'activo': 1,
+            });
+            await db.insert('Articulo', {
+              'id_articulo': 1,
+              'nombre': 'Café',
+              'id_unidad': 1,
+              'precio_venta': 120.0,
+              'stock': 10.0,
+              'activo': 1,
+            });
+            await db.insert('Articulo', {
+              'id_articulo': 2,
+              'nombre': 'Café pequeño',
+              'id_unidad': 1,
+              'precio_venta': 15.0,
+              'stock': 10.0,
+              'activo': 1,
+            });
+            await db.insert('Cliente', {
+              'id_cliente': 1,
+              'nombre': 'Distribuidora',
+              'apellido': 'Central',
+              'activo': 1,
+            });
+          },
+        ),
+      );
+    });
+
+    tearDown(() async {
+      if (database.isOpen) await database.close();
+    });
+
+    test('agrega columnas y calcula el precio por defecto', () async {
+      await DatabaseHelper().testOnUpgrade(database, 21, 22);
+
+      final articulos = await database.rawQuery('PRAGMA table_info(Articulo)');
+      final clientes = await database.rawQuery('PRAGMA table_info(Cliente)');
+      expect(
+        articulos.map((fila) => fila['name']),
+        contains('precio_distribuidor'),
+      );
+      expect(clientes.map((fila) => fila['name']), contains('es_distribuidor'));
+
+      final filas = await database.query(
+        'Articulo',
+        columns: ['nombre', 'precio_distribuidor'],
+        orderBy: 'id_articulo',
+      );
+      expect(filas.first['precio_distribuidor'], 100.0);
+      expect(filas.last['precio_distribuidor'], 0.0);
+    });
+
+    test('las vistas exponen los nuevos campos', () async {
+      await DatabaseHelper().testOnUpgrade(database, 21, 22);
+
+      final articulos = await database.query('v_articulos_completos');
+      expect(articulos.first['precio_distribuidor'], 100.0);
+
+      final clientes = await database.query('v_clientes_kilos');
+      expect(clientes.first['es_distribuidor'], 0);
+    });
+  });
 }

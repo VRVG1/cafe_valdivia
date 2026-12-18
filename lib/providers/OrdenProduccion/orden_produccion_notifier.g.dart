@@ -38,7 +38,7 @@ final class OrdenProduccionNotifierProvider
 }
 
 String _$ordenProduccionNotifierHash() =>
-    r'3093140f0edd0c3b38ed4bfd5a58918b72045445';
+    r'bdfa3cae444bf900c7fab3c0214c5d68c87c976c';
 
 abstract class _$OrdenProduccionNotifier
     extends $AsyncNotifier<List<Map<String, dynamic>>> {

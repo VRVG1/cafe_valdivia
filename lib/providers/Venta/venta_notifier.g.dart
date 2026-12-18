@@ -33,7 +33,7 @@ final class VentaNotifierProvider
   VentaNotifier create() => VentaNotifier();
 }
 
-String _$ventaNotifierHash() => r'c27888266f0af597b988d7b0365b5df195260103';
+String _$ventaNotifierHash() => r'6e70f576ce4df034f19e03072183c89798cd1ccb';
 
 abstract class _$VentaNotifier
     extends $AsyncNotifier<List<Map<String, dynamic>>> {
@@ -259,4 +259,4 @@ final class VentasfiltradosProvider
   }
 }
 
-String _$ventasfiltradosHash() => r'5429cdddcd646f955f996f241232d8a054629c5c';
+String _$ventasfiltradosHash() => r'b8cd528723fabbfd2b5887fa27323a679640cc85';

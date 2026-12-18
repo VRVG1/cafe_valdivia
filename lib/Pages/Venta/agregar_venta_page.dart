@@ -9,10 +9,13 @@ import 'package:cafe_valdivia/Components/show_cart_options_sheet.dart';
 import 'package:cafe_valdivia/Components/show_abono_modal.dart';
 import 'package:cafe_valdivia/Pages/Venta/venta_seleccion_cliente_page.dart';
 import 'package:cafe_valdivia/Pages/Venta/venta_seleccion_producto_page.dart';
+import 'package:cafe_valdivia/core/models/articulo.dart';
+import 'package:cafe_valdivia/core/models/cliente.dart';
 import 'package:cafe_valdivia/core/models/venta.dart';
 import 'package:cafe_valdivia/core/models/detalle_venta.dart';
 import 'package:cafe_valdivia/core/theme/app_constants.dart';
 import 'package:cafe_valdivia/core/utils/format_currency.dart';
+import 'package:cafe_valdivia/core/utils/precio_distribuidor.dart';
 import 'package:cafe_valdivia/providers/Venta/venta_notifier.dart';
 import 'package:cafe_valdivia/providers/filtro_busqueda_notifier.dart';
 import 'package:cafe_valdivia/providers/Caja/caja_providers.dart';
@@ -76,13 +79,25 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
     if (result == null) return;
 
     setState(() {
-      if (eleccion == 'producto') {
-        _precioController.text = result.precioVenta.toString();
-      }
       controller.text = result.nombre;
       _clienteProducto[eleccion] = result;
+      if (eleccion == 'producto' || eleccion == 'cliente') {
+        _actualizarPrecioSegunCliente();
+      }
     });
     if (!context.mounted) return;
+  }
+
+  /// El precio se precarga con el de distribuidor cuando el cliente elegido
+  /// está marcado como tal; el cajero puede ajustarlo igual que antes.
+  void _actualizarPrecioSegunCliente() {
+    final producto = _clienteProducto['producto'];
+    if (producto is! Articulo) return;
+    final cliente = _clienteProducto['cliente'];
+    _precioController.text = precioParaCliente(
+      producto,
+      cliente is Cliente ? cliente : null,
+    ).toString();
   }
 
   @override
@@ -220,14 +235,16 @@ class AgregarVentaPageState extends ConsumerState<AgregarVentaPage> {
     if (ventaId == null || abono.monto <= 0 || !mounted) return;
 
     try {
-      await ref.read(ventaProvider.notifier).registrarAbono(
-        ventaId,
-        monto: abono.monto,
-        fecha: abono.fecha,
-        nota: abono.nota,
-        metodoPago: abono.metodoPago,
-        idCuenta: abono.idCuenta,
-      );
+      await ref
+          .read(ventaProvider.notifier)
+          .registrarAbono(
+            ventaId,
+            monto: abono.monto,
+            fecha: abono.fecha,
+            nota: abono.nota,
+            metodoPago: abono.metodoPago,
+            idCuenta: abono.idCuenta,
+          );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

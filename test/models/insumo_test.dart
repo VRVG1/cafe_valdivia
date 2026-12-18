@@ -22,6 +22,7 @@ void main() {
       'id_unidad': 1,
       'costo_unitario': 25.50,
       'precio_venta': 0.0,
+      'precio_distribuidor': 0.0,
       'stock': 0.0,
       'stock_minimo': 0.0,
       'activo': 1,

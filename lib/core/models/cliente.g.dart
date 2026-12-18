@@ -12,6 +12,11 @@ _Cliente _$ClienteFromJson(Map<String, dynamic> json) => _Cliente(
   apellido: json['apellido'] as String,
   telefono: json['telefono'] as String?,
   email: json['email'] as String?,
+  esDistribuidor: json['es_distribuidor'] == null
+      ? false
+      : const IntToBoolConverter().fromJson(
+          (json['es_distribuidor'] as num).toInt(),
+        ),
   activo: json['activo'] == null
       ? true
       : const IntToBoolConverter().fromJson((json['activo'] as num).toInt()),
@@ -29,6 +34,7 @@ Map<String, dynamic> _$ClienteToJson(_Cliente instance) => <String, dynamic>{
   'apellido': instance.apellido,
   'telefono': instance.telefono,
   'email': instance.email,
+  'es_distribuidor': const IntToBoolConverter().toJson(instance.esDistribuidor),
   'activo': const IntToBoolConverter().toJson(instance.activo),
   'deleted_at': instance.deletedAt?.toIso8601String(),
   'updated_at': instance.updatedAt?.toIso8601String(),

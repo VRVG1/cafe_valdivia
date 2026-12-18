@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   /// Versión actual del esquema. Se usa también al validar/importar copias.
-  static const int schemaVersion = 21;
+  static const int schemaVersion = 22;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -81,6 +81,23 @@ class DatabaseHelper {
         'Detalle_Venta',
         'costo_unitario_venta',
         'REAL DEFAULT NULL',
+      );
+    }
+
+    // v22 se agrega antes de recrear vistas: `v_articulos_completos` y
+    // `v_clientes_kilos` exponen los nuevos campos desde esta versión.
+    if (newVersion >= 22) {
+      await _agregarColumnaSiFalta(
+        db,
+        'Articulo',
+        'precio_distribuidor',
+        'REAL NOT NULL DEFAULT 0',
+      );
+      await _agregarColumnaSiFalta(
+        db,
+        'Cliente',
+        'es_distribuidor',
+        'INTEGER NOT NULL DEFAULT 0',
       );
     }
 
@@ -186,6 +203,22 @@ class DatabaseHelper {
     if (oldversion < 21 && newVersion >= 21) {
       await _recreateViews(db);
     }
+
+    // Distribuidores: precio especial por artículo y marca en el cliente.
+    if (oldversion < 22 && newVersion >= 22) {
+      await _backfillPreciosDistribuidor(db);
+      await _recreateViews(db);
+    }
+  }
+
+  /// Inicializa el precio de distribuidor de los artículos existentes con la
+  /// regla por defecto (20 pesos menos que el precio de venta, mínimo 0).
+  Future<void> _backfillPreciosDistribuidor(Database db) async {
+    await db.execute('''
+      UPDATE Articulo
+      SET precio_distribuidor = MAX(0, precio_venta - 20)
+      WHERE precio_distribuidor IS NULL OR precio_distribuidor = 0
+    ''');
   }
 
   /// Agrega los campos y la tabla incorporados en la versión 17 de la caja.
@@ -487,6 +520,7 @@ class DatabaseHelper {
     a.tipo,
     a.costo_unitario,
     a.precio_venta,
+    a.precio_distribuidor,
     a.stock,
     a.stock_minimo,
     um.nombre AS unidad_medida
@@ -767,6 +801,7 @@ SELECT
   c.apellido,
   c.telefono,
   c.email,
+  c.es_distribuidor,
   COALESCE(SUM(CASE WHEN um.nombre LIKE '%Kg%' OR um.nombre LIKE '%kilo%' THEN dv.cantidad END), 0) AS kilos,
   COALESCE(SUM(CASE WHEN um.nombre LIKE '%Kg%' OR um.nombre LIKE '%kilo%' THEN dv.cantidad * dv.precio_unitario_venta END), 0) AS total
 FROM Cliente c
@@ -1132,6 +1167,7 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
         apellido TEXT NOT NULL CHECK(apellido != ''),
         telefono TEXT,
         email TEXT UNIQUE,
+        es_distribuidor INTEGER NOT NULL DEFAULT 0,
         activo INTEGER DEFAULT 1,
         deleted_at TIMESTAMP DEFAULT NULL,
         updated_at TIMESTAMP DEFAULT NULL
@@ -1160,6 +1196,7 @@ LEFT JOIN compras c ON c.periodo = p.periodo;
     id_unidad INTEGER NOT NULL,
     costo_unitario REAL DEFAULT 0.0,
     precio_venta REAL DEFAULT 0.0,
+    precio_distribuidor REAL NOT NULL DEFAULT 0.0,
     stock REAL DEFAULT 0.0,
     stock_minimo REAL NOT NULL DEFAULT 0,
     activo INTEGER DEFAULT 1,

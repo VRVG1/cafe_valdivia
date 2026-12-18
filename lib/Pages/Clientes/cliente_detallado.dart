@@ -139,6 +139,12 @@ class ClienteDetallado extends ConsumerWidget {
                                   : '404@404.com',
                             ),
                           ),
+                          if ((cliente['es_distribuidor'] as num?) == 1)
+                            DetailElement(
+                              icon: Icon(Icons.local_shipping_rounded),
+                              title: Text("Tipo de cliente"),
+                              description: const Text("Distribuidor"),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 32),

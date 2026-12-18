@@ -8,6 +8,7 @@ import 'package:cafe_valdivia/Debug/debug_state.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/models/unidad_medida.dart';
+import 'package:cafe_valdivia/core/utils/precio_distribuidor.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_notifier.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_providers.dart';
@@ -26,9 +27,11 @@ class ProductoEditarPage extends ConsumerStatefulWidget {
 class ProductoEditarPageState extends ConsumerState<ProductoEditarPage> {
   late final TextEditingController _nombreController;
   late final TextEditingController _precioController;
+  late final TextEditingController _precioDistribuidorController;
   late final TextEditingController _stockController;
   late final TextEditingController _descriptionController;
   UnidadMedida? _selectedUnidadMedidad;
+  late double _ultimaSugerenciaDistribuidor;
 
   bool _isLoading = false;
 
@@ -41,6 +44,13 @@ class ProductoEditarPageState extends ConsumerState<ProductoEditarPage> {
     _precioController = TextEditingController(
       text: widget.producto.precioVenta.toString(),
     );
+    _precioDistribuidorController = TextEditingController(
+      text: precioDistribuidor(widget.producto).toStringAsFixed(2),
+    );
+    _ultimaSugerenciaDistribuidor = sugerirPrecioDistribuidor(
+      widget.producto.precioVenta,
+    );
+    _precioController.addListener(_actualizarPrecioDistribuidorSugerido);
     _stockController = TextEditingController(
       text: widget.producto.stock.toString(),
     );
@@ -51,11 +61,25 @@ class ProductoEditarPageState extends ConsumerState<ProductoEditarPage> {
 
   @override
   void dispose() {
+    _precioController.removeListener(_actualizarPrecioDistribuidorSugerido);
     _nombreController.dispose();
     _precioController.dispose();
+    _precioDistribuidorController.dispose();
     _stockController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  /// Solo recalcula el precio distribuidor cuando conserva el valor sugerido.
+  void _actualizarPrecioDistribuidorSugerido() {
+    final sugerido = sugerirPrecioDistribuidor(
+      double.tryParse(_precioController.text) ?? 0,
+    );
+    final actual = double.tryParse(_precioDistribuidorController.text);
+    if (actual == null || actual == _ultimaSugerenciaDistribuidor) {
+      _precioDistribuidorController.text = sugerido.toStringAsFixed(2);
+    }
+    _ultimaSugerenciaDistribuidor = sugerido;
   }
 
   void _update() async {
@@ -63,6 +87,11 @@ class ProductoEditarPageState extends ConsumerState<ProductoEditarPage> {
       nombre: _nombreController.text,
       descripcion: _descriptionController.text,
       precioVenta: double.parse(_precioController.text),
+      precioDistribuidor:
+          double.tryParse(_precioDistribuidorController.text) ??
+          sugerirPrecioDistribuidor(
+            double.tryParse(_precioController.text) ?? 0,
+          ),
       stock: double.tryParse(_stockController.text) ?? widget.producto.stock,
     );
     mostrarDialogoConfirmacion(
@@ -189,6 +218,22 @@ class ProductoEditarPageState extends ConsumerState<ProductoEditarPage> {
                       }
                       if ((double.tryParse(value) ?? 0.0) <= 0.0) {
                         return "El valor del producto no puede ser 0 o menor";
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  AppBuildTextField(
+                    text: "Precio distribuidor (por defecto: precio - \$20)",
+                    controller: _precioDistribuidorController,
+                    icon: Icons.local_shipping_rounded,
+                    textInputType: TextInputType.number,
+                    isLoading: _isLoading,
+                    customValidator: (value) {
+                      if (value == null || value.isEmpty) return null;
+                      final parsed = double.tryParse(value);
+                      if (parsed == null || parsed < 0) {
+                        return 'Ingrese un valor monetario correcto';
                       }
                       return null;
                     },

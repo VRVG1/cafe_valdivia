@@ -5,6 +5,7 @@ import 'package:cafe_valdivia/Components/unidad_medida_dropdown.dart';
 import 'package:cafe_valdivia/Debug/debug_utils.dart';
 import 'package:cafe_valdivia/core/models/articulo.dart';
 import 'package:cafe_valdivia/core/models/unidad_medida.dart';
+import 'package:cafe_valdivia/core/utils/precio_distribuidor.dart';
 import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
 import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_notifier.dart';
 import 'package:cafe_valdivia/core/layout/app_layout.dart';
@@ -22,30 +23,60 @@ class ProductoAgregarPageState extends ConsumerState<ProductoAgregarPage> {
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
   final TextEditingController _precioController = TextEditingController();
+  final TextEditingController _precioDistribuidorController =
+      TextEditingController();
   final TextEditingController _stockController = TextEditingController();
   UnidadMedida? _selectedUnidadMedidad;
+  double _ultimaSugerenciaDistribuidor = 0;
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   bool _isLoading = false;
 
   @override
+  void initState() {
+    super.initState();
+    _precioController.addListener(_actualizarPrecioDistribuidorSugerido);
+  }
+
+  @override
   void dispose() {
+    _precioController.removeListener(_actualizarPrecioDistribuidorSugerido);
     _nombreController.dispose();
     _descripcionController.dispose();
     _precioController.dispose();
+    _precioDistribuidorController.dispose();
     _stockController.dispose();
     super.dispose();
   }
 
+  /// Mantiene el precio distribuidor alineado con el precio de venta mientras
+  /// el usuario no lo haya editado manualmente.
+  void _actualizarPrecioDistribuidorSugerido() {
+    final sugerido = sugerirPrecioDistribuidor(
+      double.tryParse(_precioController.text) ?? 0,
+    );
+    final actual = double.tryParse(_precioDistribuidorController.text);
+    if (_precioDistribuidorController.text.trim().isEmpty ||
+        actual == _ultimaSugerenciaDistribuidor) {
+      _precioDistribuidorController.text = sugerido.toStringAsFixed(2);
+    }
+    _ultimaSugerenciaDistribuidor = sugerido;
+  }
+
   void _crearProducto() {
+    final precioVenta = double.tryParse(_precioController.text) ?? 0.0;
+    final precioDistribuidor =
+        double.tryParse(_precioDistribuidorController.text) ??
+        sugerirPrecioDistribuidor(precioVenta);
     final Articulo producto = Articulo(
       nombre: _nombreController.text,
       descripcion: _descripcionController.text,
       tipo: ArticuloTipo.producto,
       idUnidad: _selectedUnidadMedidad!.id!,
       costoUnitario: 0.0,
-      precioVenta: double.tryParse(_precioController.text) ?? 0.0,
+      precioVenta: precioVenta,
+      precioDistribuidor: precioDistribuidor,
       stock: double.tryParse(_stockController.text) ?? 0.0,
     );
     create<Articulo>(
@@ -149,6 +180,22 @@ class ProductoAgregarPageState extends ConsumerState<ProductoAgregarPage> {
                   }
                   if ((double.tryParse(value) ?? 0.0) <= 0.0) {
                     return "El valor del producto no puede ser 0 o menor";
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              AppBuildTextField(
+                text: "Precio distribuidor (por defecto: precio - \$20)",
+                controller: _precioDistribuidorController,
+                icon: Icons.local_shipping_rounded,
+                textInputType: TextInputType.number,
+                isLoading: _isLoading,
+                customValidator: (value) {
+                  if (value == null || value.isEmpty) return null;
+                  final parsed = double.tryParse(value);
+                  if (parsed == null || parsed < 0) {
+                    return 'Ingrese un valor monetario correcto';
                   }
                   return null;
                 },

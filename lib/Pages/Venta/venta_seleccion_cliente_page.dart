@@ -28,6 +28,12 @@ class VentaSeleccionClientePage extends VentaSeleccionPage<Cliente> {
       (Cliente i) => Text('${i.nombre} ${i.apellido}');
 
   @override
-  Widget Function(Cliente element)? get subtitleBuilder =>
-      (Cliente i) => Text(i.telefono ?? '');
+  Widget Function(Cliente element)? get subtitleBuilder => (Cliente i) {
+    final telefono = i.telefono ?? '';
+    return Text(
+      i.esDistribuidor
+          ? (telefono.isEmpty ? 'Distribuidor' : '$telefono · Distribuidor')
+          : telefono,
+    );
+  };
 }

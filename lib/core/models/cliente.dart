@@ -11,6 +11,10 @@ abstract class Cliente with _$Cliente {
     required String apellido,
     String? telefono,
     String? email,
+    @JsonKey(name: 'es_distribuidor')
+    @IntToBoolConverter()
+    @Default(false)
+    bool esDistribuidor,
     @IntToBoolConverter() @Default(true) bool activo,
     @JsonKey(name: 'deleted_at') DateTime? deletedAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,

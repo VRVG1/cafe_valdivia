@@ -79,7 +79,9 @@ class Clientelista extends ConsumerWidget {
             },
             subtitleBuilder: (cliente) {
               final telefono = cliente['telefono'] as String? ?? '';
-              return Text(telefono.isNotEmpty ? telefono : 'xxxxxxxxxx');
+              final base = telefono.isNotEmpty ? telefono : 'xxxxxxxxxx';
+              final esDistribuidor = (cliente['es_distribuidor'] as num?) == 1;
+              return Text(esDistribuidor ? '$base · Distribuidor' : base);
             },
             leadingBuilder: (cliente) {
               final nombre = cliente['nombre'] as String? ?? '';

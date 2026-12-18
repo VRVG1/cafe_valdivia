@@ -24,6 +24,7 @@ class AgregarClienteState extends ConsumerState<Agregarcliente> {
   final _formKey = GlobalKey<FormState>();
 
   bool _isLoading = false;
+  bool _esDistribuidor = false;
 
   @override
   void initState() {
@@ -46,6 +47,7 @@ class AgregarClienteState extends ConsumerState<Agregarcliente> {
         apellido: _apellidoController.text,
         telefono: _telefonoController.text,
         email: _correoController.text,
+        esDistribuidor: _esDistribuidor,
       );
       create<Cliente>(
         context: context,
@@ -132,6 +134,17 @@ class AgregarClienteState extends ConsumerState<Agregarcliente> {
                 text: "Correo",
                 controller: _correoController,
                 icon: Icons.mail_rounded,
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                title: const Text("Cliente distribuidor"),
+                subtitle: const Text(
+                  "Aplica el precio especial de distribuidor al vender",
+                ),
+                value: _esDistribuidor,
+                onChanged: _isLoading
+                    ? null
+                    : (value) => setState(() => _esDistribuidor = value),
               ),
             ],
           ),
