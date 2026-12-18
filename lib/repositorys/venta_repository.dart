@@ -344,10 +344,10 @@ class VentaRepository extends BaseRepository<Venta> {
     final db = await dbHelper.database;
     return await db.rawQuery(
       '''
-    SELECT dia, orden, num_ventas, total_cantidad, total_venta
+    SELECT fecha, dia, num_ventas, total_cantidad, total_venta
     FROM V_Ventas_Por_Dia
     WHERE fecha BETWEEN ? AND ?
-    ORDER BY orden
+    ORDER BY fecha
   ''',
       [fechaInicio, fechaFin],
     );

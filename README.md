@@ -95,7 +95,6 @@ Lista de mejoras sugeridas para evolucionar el sistema. El orden recomendado pri
 - **Respaldo automático**: recordatorio o copia programada local (además del export/import manual actual).
 - **Auditoría**: bitácora de quién/cuándo editó/eliminó/cerró caja (especialmente útil con varios usuarios).
 - **Documentación operativa**: ampliar este README con flujo de uso recomendado y capturas.
-- **Fallo conocido (reporte mensual/semanal PDF)**: el desglose por día no se lista correctamente porque `_obtenerDetalle()` (`lib/Pages/Home/estadisticas_page.dart`) agrupa por la clave `fecha`, pero `ventasPorDia()`/`comprasPorDia()` (`lib/repositorys/venta_repository.dart` y `lib/repositorys/compra_repository.dart`) no seleccionan la columna `fecha` desde `V_Ventas_Por_Dia`/`V_Compras_Por_Dia` (y además ordenan por `orden`/día de semana en lugar de fecha cronológica).
 
 ### Nice to have (solo si se necesitan)
 

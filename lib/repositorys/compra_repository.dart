@@ -215,12 +215,14 @@ class CompraRepository extends BaseRepository<Compra> {
     String fechaFin,
   ) async {
     final db = await dbHelper.database;
-    return await db.rawQuery('''
-    SELECT dia, orden, num_compras, total_cantidad, total_compra
+    return await db.rawQuery(
+      '''
+    SELECT fecha, dia, num_compras, total_cantidad, total_compra
     FROM V_Compras_Por_Dia
     WHERE fecha BETWEEN ? AND ?
-    ORDER BY orden
+    ORDER BY fecha
   ''',
-        [fechaInicio, fechaFin]);
+      [fechaInicio, fechaFin],
+    );
   }
 }
