@@ -1,0 +1,371 @@
+import 'package:cafe_valdivia/Components/app_build_text_field.dart';
+import 'package:cafe_valdivia/Components/componente_card.dart';
+import 'package:cafe_valdivia/Components/componente_row.dart';
+import 'package:cafe_valdivia/Components/costo_estimado_display.dart';
+import 'package:cafe_valdivia/Components/save_button.dart';
+import 'package:cafe_valdivia/Components/error_view.dart';
+import 'package:cafe_valdivia/Components/snack_bar_message.dart';
+import 'package:cafe_valdivia/Debug/debug_utils.dart';
+import 'package:cafe_valdivia/core/models/articulo.dart';
+import 'package:cafe_valdivia/core/models/receta.dart';
+import 'package:cafe_valdivia/core/models/receta_detalle.dart';
+import 'package:cafe_valdivia/core/models/unidad_medida.dart';
+import 'package:cafe_valdivia/core/theme/app_constants.dart';
+import 'package:cafe_valdivia/core/utils/db_error_handler.dart';
+import 'package:cafe_valdivia/providers/Articulo/articulo_provider.dart';
+import 'package:cafe_valdivia/providers/Receta/receta_provider.dart';
+import 'package:cafe_valdivia/providers/providers.dart';
+import 'package:cafe_valdivia/providers/unidad_medida/unidad_medida_notifier.dart';
+import 'package:cafe_valdivia/core/layout/app_layout.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class EditarRecetaPage extends ConsumerStatefulWidget {
+  final Receta receta;
+
+  const EditarRecetaPage({super.key, required this.receta});
+
+  @override
+  EditarRecetaPageState createState() => EditarRecetaPageState();
+}
+
+class EditarRecetaPageState extends ConsumerState<EditarRecetaPage> {
+  late final TextEditingController _nombreController;
+  late final TextEditingController _cantidadBaseController;
+  Articulo? _productoSeleccionado;
+  final List<ComponenteRow> _componentes = [];
+  final _formKey = GlobalKey<FormState>();
+  bool _isLoading = false;
+  bool _initialLoadDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nombreController = TextEditingController(text: widget.receta.nombre);
+    _cantidadBaseController = TextEditingController(
+      text: widget.receta.cantidad_base.toString(),
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDetalles());
+  }
+
+  Future<void> _loadDetalles() async {
+    if (_initialLoadDone) return;
+    _initialLoadDone = true;
+
+    final repo = ref.read(recetaRepositoryProvider);
+    final insumos = await ref.read(articuloProviderProvider.future);
+    final ums = await ref.read(unidadMedidaProvider.future);
+
+    if (!mounted) return;
+
+    try {
+      final detalles = await repo.getRecetaDetalles(widget.receta.id!);
+
+      if (!mounted) return;
+
+      setState(() {
+        for (final d in detalles) {
+          final row = ComponenteRow();
+          row.articulo = insumos.where((a) => a.id == d.idArticulo).firstOrNull;
+          row.unidad = ums.where((u) => u.id == d.idUnidad).firstOrNull;
+          row.cantidadController.text = d.cantidad.toString();
+          _componentes.add(row);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        mensaje: "Error al cargar los componentes de la receta",
+        isError: true,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _cantidadBaseController.dispose();
+    for (final c in _componentes) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _agregarComponente() {
+    agregarComponente(componentes: _componentes, setState: setState);
+  }
+
+  void _removerComponente(int index) {
+    removerComponente(
+      index: index,
+      componentes: _componentes,
+      setState: setState,
+    );
+  }
+
+  Future<void> _guardar() async {
+    if (_productoSeleccionado == null) return;
+    if (_productoSeleccionado!.id == null) return;
+    if (widget.receta.id == null) return;
+
+    final componentesValidos = _componentes.where((c) => c.isValid).toList();
+
+    final receta = widget.receta.copyWith(
+      nombre: _nombreController.text,
+      idArticuloProducto: _productoSeleccionado!.id!,
+      cantidad_base: double.tryParse(_cantidadBaseController.text) ?? 1,
+    );
+
+    final List<RecetaDetalle> detalles = componentesValidos.map((c) {
+      return RecetaDetalle(
+        idReceta: widget.receta.id!,
+        idArticulo: c.articulo!.id!,
+        cantidad: double.tryParse(c.cantidadController.text) ?? 0,
+        idUnidad: c.unidad!.id!,
+      );
+    }).toList();
+
+    try {
+      await ref
+          .read(recetaProviderProvider.notifier)
+          .updateElement(receta, detalles);
+
+      if (!context.mounted) return;
+
+      ref.invalidate(recetaDetailProvider(widget.receta.id!));
+      ref.invalidate(recetaDetallesProvider(widget.receta.id!));
+
+      showCustomSnackBar(
+        context: context,
+        mensaje: "Receta actualizada con exito",
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!context.mounted) return;
+      showCustomSnackBar(
+        context: context,
+        mensaje: traducirErrorBD(e),
+        isError: true,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    final asyncProductos = debugOverride(
+      ref,
+      'receta_editar_productos',
+      ref.watch(productosProviderProvider),
+    );
+    final asyncInsumos = debugOverride(
+      ref,
+      'receta_editar_insumos',
+      ref.watch(articuloProviderProvider),
+    );
+    final asyncUms = debugOverride(
+      ref,
+      'receta_editar_ums',
+      ref.watch(unidadMedidaProvider),
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          "Editar Receta",
+          style: tt.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: cs.onPrimaryContainer,
+          ),
+        ),
+        leading: IconButton(
+          tooltip: "Cerrar",
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close_rounded),
+        ),
+        actions: [
+          Padding(
+            padding: AppPadding.hMd,
+            child: SaveButton(
+              isLoading: _isLoading,
+              semanticsLabel: "Editar Receta",
+              onPressed: () async {
+                if (_formKey.currentState?.validate() ?? false) {
+                  setState(() => _isLoading = true);
+                  try {
+                    await _guardar();
+                  } finally {
+                    if (context.mounted) {
+                      setState(() => _isLoading = false);
+                    }
+                  }
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: AppLayout.formPadding(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppBuildTextField(
+                text: "Nombre de la receta",
+                controller: _nombreController,
+                icon: Icons.menu_book_rounded,
+                isLoading: _isLoading,
+                customValidator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Ingrese el nombre de la receta';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              asyncProductos.when(
+                data: (productos) {
+                  if (_productoSeleccionado == null && productos.isNotEmpty) {
+                    final match = productos.where(
+                      (p) => p.id == widget.receta.idArticuloProducto,
+                    );
+                    if (match.isNotEmpty) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          setState(() => _productoSeleccionado = match.first);
+                        }
+                      });
+                    }
+                  }
+                  return DropdownMenu<Articulo>(
+                    expandedInsets: EdgeInsets.zero,
+                    initialSelection: _productoSeleccionado,
+                    label: const Text("Producto final"),
+                    onSelected: (Articulo? p) {
+                      setState(() => _productoSeleccionado = p);
+                    },
+                    dropdownMenuEntries: productos.map((p) {
+                      return DropdownMenuEntry<Articulo>(
+                        value: p,
+                        label: p.nombre,
+                      );
+                    }).toList(),
+                  );
+                },
+                error: (e, _) => ErrorRetryField(
+                  label: "Producto final",
+                  leadingIcon: Icons.category_rounded,
+                  showCarita: true,
+                  onRetry: () => ref.invalidate(productosProviderProvider),
+                ),
+                loading: () => const LinearProgressIndicator(),
+              ),
+              const SizedBox(height: 16),
+              AppBuildTextField(
+                text: "Cantidad base",
+                controller: _cantidadBaseController,
+                icon: Icons.production_quantity_limits_rounded,
+                textInputType: TextInputType.number,
+                isLoading: _isLoading,
+                suffixText: "unidades",
+                customValidator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Ingrese la cantidad base';
+                  }
+                  if ((double.tryParse(value) ?? 0) <= 0) {
+                    return 'Debe ser mayor a 0';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 32),
+              Row(
+                children: [
+                  Icon(Icons.view_list_rounded, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    "Componentes",
+                    style: tt.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: cs.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ..._componentes.asMap().entries.map((entry) {
+                final index = entry.key;
+                final componente = entry.value;
+                return ComponenteCard(
+                  index: index,
+                  componente: componente,
+                  asyncInsumos: asyncInsumos,
+                  asyncUms: asyncUms,
+                  onRemove: () => _removerComponente(index),
+                  onArticuloChanged: (a) {
+                    setState(() => componente.articulo = a);
+                    if (a != null &&
+                        componente.unidad == null &&
+                        asyncUms is AsyncData<List<UnidadMedida>>) {
+                      final umList = asyncUms.value;
+                      final match = umList.where((um) => um.id == a.idUnidad);
+                      if (match.isNotEmpty) {
+                        setState(() => componente.unidad = match.first);
+                      }
+                    }
+                  },
+                  onUnidadChanged: (u) {
+                    setState(() => componente.unidad = u);
+                  },
+                  isLoading: _isLoading,
+                  showCaritaInsumo: true,
+                  loadingWidget: const LinearProgressIndicator(),
+                );
+              }),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _isLoading ? null : _agregarComponente,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text("Agregar componente"),
+              ),
+              const SizedBox(height: 16),
+              if (_componentes.isNotEmpty)
+                Builder(
+                  builder: (context) {
+                    if (asyncInsumos is! AsyncData<List<Articulo>>) {
+                      return const SizedBox.shrink();
+                    }
+                    final insumos = asyncInsumos.value;
+                    double total = 0;
+                    for (final c in _componentes) {
+                      if (!c.isValid) continue;
+                      final cantidad =
+                          double.tryParse(c.cantidadController.text) ?? 0;
+                      final costo =
+                          insumos
+                              .where((i) => i.id == c.articulo!.id)
+                              .firstOrNull
+                              ?.costoUnitario ??
+                          0;
+                      total += cantidad * costo;
+                    }
+                    return CostoEstimadoDisplay(
+                      totalCostoEstimado: total,
+                      cs: cs,
+                      tt: tt,
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
