@@ -1,4 +1,4 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path/path.dart' as p;
 import 'package:cafe_valdivia/core/utils/exceptions.dart';
@@ -462,13 +462,11 @@ void main() {
       );
       expect(rango.length, 1);
 
-      expect(
-        () {
-          repo.getByDateRange(
-            start: ayer.subtract(const Duration(days: 10)).toIso8601String(),
-            end: ayer.subtract(const Duration(days: 5)).toString(),
-          );
-        },
+      await expectLater(
+        repo.getByDateRange(
+          start: ayer.subtract(const Duration(days: 10)).toIso8601String(),
+          end: ayer.subtract(const Duration(days: 5)).toIso8601String(),
+        ),
         throwsA(
           predicate(
             (e) =>
@@ -596,7 +594,6 @@ void main() {
       final articuloRepo = ArticuloRepository(databaseHelper, unidadRepo);
       repo = OrdenProduccionRepository(databaseHelper, articuloRepo);
 
-
       await database.insert('Unidad_Medida', {'nombre': 'Kg'});
       await database.insert('Articulo', {
         'nombre': 'Insumo',
@@ -615,37 +612,33 @@ void main() {
       if (database.isOpen) await database.close();
     });
 
-    test(
-      'Bulk insert 100 ordenes completes in reasonable time',
-      () async {
-        final stopwatch = Stopwatch()..start();
+    test('Bulk insert 100 ordenes completes in reasonable time', () async {
+      final stopwatch = Stopwatch()..start();
 
-        for (int i = 0; i < 100; i++) {
-          await repo.registrarOrdenProduccion(
-            orden: OrdenProduccion(
-              idReceta: 1,
-              cantidadProducida: (i + 1).toDouble(),
-              fecha: DateTime.now(),
-              costoTotalProduccion: ((i + 1) * 10.0),
+      for (int i = 0; i < 100; i++) {
+        await repo.registrarOrdenProduccion(
+          orden: OrdenProduccion(
+            idReceta: 1,
+            cantidadProducida: (i + 1).toDouble(),
+            fecha: DateTime.now(),
+            costoTotalProduccion: ((i + 1) * 10.0),
+          ),
+          consumos: [
+            OrdenProduccionConsumo(
+              idOrdenProduccion: 0,
+              idArticulo: 1,
+              cantidadUsada: (i + 1).toDouble(),
+              costoArticuloMomento: 5.0,
             ),
-            consumos: [
-              OrdenProduccionConsumo(
-                idOrdenProduccion: 0,
-                idArticulo: 1,
-                cantidadUsada: (i + 1).toDouble(),
-                costoArticuloMomento: 5.0,
-              ),
-            ],
-          );
-        }
+          ],
+        );
+      }
 
-        stopwatch.stop();
-        expect(stopwatch.elapsedMilliseconds, lessThan(60000));
+      stopwatch.stop();
+      expect(stopwatch.elapsedMilliseconds, lessThan(60000));
 
-        final ordenes = await database.query('Orden_Produccion');
-        expect(ordenes.length, 100);
-      },
-      timeout: Timeout(const Duration(minutes: 1)),
-    );
+      final ordenes = await database.query('Orden_Produccion');
+      expect(ordenes.length, 100);
+    }, timeout: Timeout(const Duration(minutes: 1)));
   });
 }

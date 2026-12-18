@@ -1,4 +1,4 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path/path.dart' as p;
 import 'package:cafe_valdivia/core/utils/exceptions.dart';
@@ -40,9 +40,7 @@ void main() {
     }
 
     Future<int> crearArticulo({String? nombre}) async {
-      final unidadId = await unidadRepo.create(
-        UnidadMedida(nombre: 'Unidad'),
-      );
+      final unidadId = await unidadRepo.create(UnidadMedida(nombre: 'Unidad'));
       return await articuloRepo.create(
         Articulo(
           nombre: nombre ?? 'Articulo Test',
@@ -255,39 +253,49 @@ void main() {
       var todas = await ventaRepo.getAll();
       expect(todas.length, 2);
 
+      // Los triggers impiden eliminar una venta mientras tenga detalles
+      // activos; el soft delete debe respetar esa regla.
+      await database.update(
+        'Detalle_Venta',
+        {'activo': 0, 'deleted_at': DateTime.now().toIso8601String()},
+        where: 'id_venta = ?',
+        whereArgs: [ventaId1],
+      );
       await ventaRepo.delete(ventaId1);
 
       todas = await ventaRepo.getAll();
       expect(todas.length, 1);
     });
 
-    test('forceDelete on venta with detalles throws RelacionExistenteException',
-        () async {
-      final clienteId = await crearCliente();
-      final articuloId = await crearArticulo();
+    test(
+      'forceDelete on venta with detalles throws RelacionExistenteException',
+      () async {
+        final clienteId = await crearCliente();
+        final articuloId = await crearArticulo();
 
-      final ventaId = await ventaRepo.registrarNuevaVenta(
-        venta: Venta(
-          idCliente: clienteId,
-          fecha: DateTime.now(),
-          pagado: true,
-          estado: VentaEstado.completa,
-        ),
-        detallesVenta: [
-          DetalleVenta(
-            idVenta: 0,
-            idArticulo: articuloId,
-            cantidad: 1.0,
-            precioUnitarioVenta: 100.0,
+        final ventaId = await ventaRepo.registrarNuevaVenta(
+          venta: Venta(
+            idCliente: clienteId,
+            fecha: DateTime.now(),
+            pagado: true,
+            estado: VentaEstado.completa,
           ),
-        ],
-      );
+          detallesVenta: [
+            DetalleVenta(
+              idVenta: 0,
+              idArticulo: articuloId,
+              cantidad: 1.0,
+              precioUnitarioVenta: 100.0,
+            ),
+          ],
+        );
 
-      expect(
-        () => ventaRepo.forceDelete(ventaId),
-        throwsA(isA<RelacionExistenteException>()),
-      );
-    });
+        expect(
+          () => ventaRepo.forceDelete(ventaId),
+          throwsA(isA<RelacionExistenteException>()),
+        );
+      },
+    );
 
     test('registrarNuevaVenta with empty detalles does not fail', () async {
       final clienteId = await crearCliente();

@@ -1,4 +1,4 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path/path.dart' as p;
 import 'package:cafe_valdivia/core/utils/exceptions.dart';
@@ -244,6 +244,14 @@ void main() {
       var todasLasCompras = await compraRepo.getAll();
       expect(todasLasCompras.length, 2);
 
+      // Los triggers impiden eliminar una compra mientras tenga detalles
+      // activos; el soft delete debe respetar esa regla.
+      await database.update(
+        'Detalle_Compra',
+        {'activo': 0, 'deleted_at': DateTime.now().toIso8601String()},
+        where: 'id_compra = ?',
+        whereArgs: [compraId],
+      );
       await compraRepo.delete(compraId);
 
       todasLasCompras = await compraRepo.getAll();
@@ -316,112 +324,104 @@ void main() {
     });
 
     // ---------------------- PRUEBAS DE RENDIMIENTO ----------------------
-    test(
-      'Performance: Bulk compra creation with batch',
-      () async {
-        const recordCount = 5000;
-        final stopwatch = Stopwatch()..start();
+    test('Performance: Bulk compra creation with batch', () async {
+      const recordCount = 5000;
+      final stopwatch = Stopwatch()..start();
 
-        final proveedorId = await crearProveedor();
-        final unidadId = await crearUnidad();
-        final articuloId = await crearArticulo(unidadId: unidadId);
+      final proveedorId = await crearProveedor();
+      final unidadId = await crearUnidad();
+      final articuloId = await crearArticulo(unidadId: unidadId);
 
-        final batch = database.batch();
-        final compraIds = <int>[];
+      final batch = database.batch();
+      final compraIds = <int>[];
 
-        // 1. Insertar compras principales
-        for (int i = 0; i < recordCount; i++) {
-          batch.insert('Compra', {
-            'id_proveedor': proveedorId,
-            'fecha': DateTime.now().toIso8601String(),
-            'pagado': 0,
-          });
-        }
-
-        // 2. Ejecutar batch y obtener IDs generados
-        final results = await batch.commit(noResult: false);
-        compraIds.addAll(results.cast<int>());
-
-        // 3. Insertar detalles usando los IDs obtenidos
-        final detallesBatch = database.batch();
-        for (int i = 0; i < recordCount; i++) {
-          detallesBatch.insert('Detalle_Compra', {
-            'id_compra': compraIds[i],
-            'id_articulo': articuloId,
-            'cantidad': i + 1,
-            'precio_unitario_compra': ((i + 1) * 1.5).toString(),
-          });
-        }
-        await detallesBatch.commit(noResult: true);
-
-        //   'Creación de $recordCount compras: ${stopwatch.elapsedMilliseconds}ms',
-        // );
-
-        // Verificación
-        final compras = await database.query('Compra');
-        expect(compras.length, recordCount);
-
-        final detalles = await database.query('Detalle_Compra');
-        expect(detalles.length, recordCount);
-
-        stopwatch.stop();
-        expect(stopwatch.elapsedMilliseconds, lessThan(3000));
-      },
-      timeout: Timeout(Duration(seconds: 5)),
-    );
-
-    test(
-      'Performance: Large compra with multiple detalles',
-      () async {
-        final stopwatch = Stopwatch()..start();
-
-        // 1. Crear proveedor y unidad
-        final proveedorId = await crearProveedor();
-        final unidadId = await crearUnidad();
-
-        // 2. Crear 100 articulos usando batch
-        final articuloBatch = database.batch();
-        for (int i = 0; i < 100; i++) {
-          articuloBatch.insert('Articulo', {
-            'nombre': 'Articulo ${i + 1}',
-            'id_unidad': unidadId,
-            'costo_unitario': '1.0',
-          });
-        }
-        final articuloResults = await articuloBatch.commit(noResult: false);
-        final articuloIds = articuloResults.cast<int>();
-
-        // 3. Crear compra principal
-        final compraId = await database.insert('Compra', {
+      // 1. Insertar compras principales
+      for (int i = 0; i < recordCount; i++) {
+        batch.insert('Compra', {
           'id_proveedor': proveedorId,
           'fecha': DateTime.now().toIso8601String(),
           'pagado': 0,
         });
+      }
 
-        // 4. Crear detalles con batch
-        final detallesBatch = database.batch();
-        for (int i = 0; i < 100; i++) {
-          detallesBatch.insert('Detalle_Compra', {
-            'id_compra': compraId,
-            'id_articulo': articuloIds[i],
-            'cantidad': 10,
-            'precio_unitario_compra': '5.99',
-          });
-        }
-        await detallesBatch.commit(noResult: true);
+      // 2. Ejecutar batch y obtener IDs generados
+      final results = await batch.commit(noResult: false);
+      compraIds.addAll(results.cast<int>());
 
-        final detallesMaps = await database.query(
-          'Detalle_Compra',
-          where: 'id_compra = ?',
-          whereArgs: [compraId],
-        );
+      // 3. Insertar detalles usando los IDs obtenidos
+      final detallesBatch = database.batch();
+      for (int i = 0; i < recordCount; i++) {
+        detallesBatch.insert('Detalle_Compra', {
+          'id_compra': compraIds[i],
+          'id_articulo': articuloId,
+          'cantidad': i + 1,
+          'precio_unitario_compra': ((i + 1) * 1.5).toString(),
+        });
+      }
+      await detallesBatch.commit(noResult: true);
 
-        expect(detallesMaps.length, 100);
+      //   'Creación de $recordCount compras: ${stopwatch.elapsedMilliseconds}ms',
+      // );
 
-        stopwatch.stop();
-        expect(stopwatch.elapsedMilliseconds, lessThan(3000));
-      },
-      timeout: Timeout(Duration(seconds: 5)),
-    );
+      // Verificación
+      final compras = await database.query('Compra');
+      expect(compras.length, recordCount);
+
+      final detalles = await database.query('Detalle_Compra');
+      expect(detalles.length, recordCount);
+
+      stopwatch.stop();
+      expect(stopwatch.elapsedMilliseconds, lessThan(3000));
+    }, timeout: Timeout(Duration(seconds: 5)));
+
+    test('Performance: Large compra with multiple detalles', () async {
+      final stopwatch = Stopwatch()..start();
+
+      // 1. Crear proveedor y unidad
+      final proveedorId = await crearProveedor();
+      final unidadId = await crearUnidad();
+
+      // 2. Crear 100 articulos usando batch
+      final articuloBatch = database.batch();
+      for (int i = 0; i < 100; i++) {
+        articuloBatch.insert('Articulo', {
+          'nombre': 'Articulo ${i + 1}',
+          'id_unidad': unidadId,
+          'costo_unitario': '1.0',
+        });
+      }
+      final articuloResults = await articuloBatch.commit(noResult: false);
+      final articuloIds = articuloResults.cast<int>();
+
+      // 3. Crear compra principal
+      final compraId = await database.insert('Compra', {
+        'id_proveedor': proveedorId,
+        'fecha': DateTime.now().toIso8601String(),
+        'pagado': 0,
+      });
+
+      // 4. Crear detalles con batch
+      final detallesBatch = database.batch();
+      for (int i = 0; i < 100; i++) {
+        detallesBatch.insert('Detalle_Compra', {
+          'id_compra': compraId,
+          'id_articulo': articuloIds[i],
+          'cantidad': 10,
+          'precio_unitario_compra': '5.99',
+        });
+      }
+      await detallesBatch.commit(noResult: true);
+
+      final detallesMaps = await database.query(
+        'Detalle_Compra',
+        where: 'id_compra = ?',
+        whereArgs: [compraId],
+      );
+
+      expect(detallesMaps.length, 100);
+
+      stopwatch.stop();
+      expect(stopwatch.elapsedMilliseconds, lessThan(3000));
+    }, timeout: Timeout(Duration(seconds: 5)));
   });
 }
