@@ -50,12 +50,22 @@ class DetalleCompraPage extends ConsumerWidget {
         for (final d in detalles)
           ReciboCompraItem(
             producto: (d['nombre_articulo'] ?? 'Producto').toString(),
-            cantidad: (d['cantidad'] as num?)?.toDouble() ?? double.tryParse('${d['cantidad']}') ?? 0,
-            precio: (d['precio_unitario_compra'] as num?)?.toDouble() ?? double.tryParse('${d['precio_unitario_compra']}') ?? 0,
-            total: (d['subtotal'] as num?)?.toDouble() ?? double.tryParse('${d['subtotal']}') ?? 0,
+            cantidad:
+                (d['cantidad'] as num?)?.toDouble() ??
+                double.tryParse('${d['cantidad']}') ??
+                0,
+            precio:
+                (d['precio_unitario_compra'] as num?)?.toDouble() ??
+                double.tryParse('${d['precio_unitario_compra']}') ??
+                0,
+            total:
+                (d['subtotal'] as num?)?.toDouble() ??
+                double.tryParse('${d['subtotal']}') ??
+                0,
           ),
       ];
-      final fechaCompra = DateTime.tryParse('${compra['fecha']}') ?? DateTime.now();
+      final fechaCompra =
+          DateTime.tryParse('${compra['fecha']}') ?? DateTime.now();
       final bytes = await generarReciboCompraPdf(
         idCompra: (compra['id_compra'] as num?)?.toInt() ?? id,
         fecha: fechaCompra,
@@ -83,7 +93,9 @@ class DetalleCompraPage extends ConsumerWidget {
                 await imprimirRecibo();
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(e.toString())));
                 }
               }
             },
@@ -192,24 +204,8 @@ class DetalleCompraPage extends ConsumerWidget {
                     cs: cs,
                     children: [
                       resumenFila(
-                        label: "Subtotal ($numArticulos articulos)",
-                        value: monedaDesde(compra['total']),
-                        cs: cs,
-                      ),
-                      resumenFila(
-                        label: "Envido",
-                        value: "Gratis",
-                        cs: cs,
-                        valueColor: cs.tertiary,
-                      ),
-                      resumenFila(
-                        label: "Descuento{Cupon}",
-                        value: "0",
-                        cs: cs,
-                      ),
-                      resumenFila(
-                        label: "IVA(16%) - no aplica",
-                        value: "0",
+                        label: "Artículos",
+                        value: "$numArticulos",
                         cs: cs,
                       ),
                       const SizedBox(height: 4),
@@ -218,14 +214,9 @@ class DetalleCompraPage extends ConsumerWidget {
                       resumenFila(
                         label: "Total",
                         isTotal: true,
-                        value: calcularTotal([
-                          double.tryParse(compra['total']) ?? 0,
-                          0,
-                          0,
-                          0,
-                        ]),
+                        value: monedaDesde(compra['total']),
                         cs: cs,
-                      ), //TODO: Ver si se implementa el subtotal, envio, descuento, iva
+                      ),
                     ],
                   ),
                 ],

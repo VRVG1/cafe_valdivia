@@ -55,7 +55,13 @@ class CompraNotifier extends _$CompraNotifier {
   }
 
   Future<void> delete(int idCompra) async {
-    // TODO: Implementar el soft delete
+    await ref.read(compraRepositoryProvider).delete(idCompra);
+    if (!ref.mounted) return;
+    ref.invalidateSelf();
+    ref.invalidate(compraDetalladaProvider);
+    ref.invalidate(articuloProviderProvider);
+    ref.invalidate(articulosFiltradosProvider);
+    ref.invalidate(productosFiltradosProvider);
     await future;
   }
 }
@@ -73,9 +79,9 @@ Future<List<Map<String, dynamic>>> comprasPorDia(
 ) async {
   ref.watch(compraProvider);
   final repo = ref.watch(compraRepositoryProvider);
-  return repo
-      .comprasPorDia(rango.fechaInicio, rango.fechaFin)
-      .catchError((error) {
+  return repo.comprasPorDia(rango.fechaInicio, rango.fechaFin).catchError((
+    error,
+  ) {
     appLogger.e(error);
     return <Map<String, dynamic>>[];
   });

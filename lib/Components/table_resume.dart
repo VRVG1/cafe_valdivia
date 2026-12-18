@@ -5,20 +5,21 @@ import 'package:cafe_valdivia/core/theme/stock_nivel.dart';
 /// Tabla resumida reutilizable.
 ///
 /// Cada item acepta opcionalmente:
-/// - `producto`: texto principal de la primera columna.
-/// - `cantidad`: texto de la segunda columna.
+/// - `producto` (o la clave indicada por [labelKey]): texto principal.
+/// - `cantidad` (o la clave indicada por [cantidadKey]): texto de la segunda columna.
 /// - `nota`: texto secundario bajo el nombre del producto.
-/// - `nivel`: [NivelStock] para pintar el badge, el icono de alerta y el tinte
-///   de la fila. Si no se envia, la fila se muestra con el color alterno.
+/// - `nivel`: [NivelStock] para pintar badge/icono/tinte de la fila.
 ///
-/// Las columnas `precio` y `total` deben recibir el texto ya formateado, por
-/// ejemplo con `moneda()` de `core/utils/format_currency.dart`.
+/// Las columnas `precio` y `total` deben recibir el texto ya formateado,
+/// por ejemplo con `moneda()` de `core/utils/format_currency.dart`.
 Widget tableResume(
   ColorScheme cs,
   TextTheme tt,
   List<Map<String, dynamic>> items,
-  List<String> headers,
-) {
+  List<String> headers, {
+  String labelKey = 'producto',
+  String cantidadKey = 'cantidad',
+}) {
   return ClipRRect(
     borderRadius: AppRadius.mdCircular,
     child: Table(
@@ -93,7 +94,7 @@ Widget tableResume(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item['producto'], // TODO: Esto se tiene que cambiar
+                            '${item[labelKey] ?? ''}',
                             style: tt.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w500,
                               color: nivel == NivelStock.sinStock
@@ -130,10 +131,11 @@ Widget tableResume(
                       borderRadius: AppRadius.lgCircular,
                     ),
                     child: Text(
-                      item['cantidad'], //TODO: Esto se tiene que cambiar
+                      '${item[cantidadKey] ?? ''}',
                       style: tt.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: nivel?.colorTextoBadge(cs) ?? cs.onPrimaryContainer,
+                        color:
+                            nivel?.colorTextoBadge(cs) ?? cs.onPrimaryContainer,
                       ),
                     ),
                   ),
